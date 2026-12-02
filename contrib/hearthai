@@ -1,0 +1,5 @@
+#!/bin/sh
+# Launcher for HearthAI. Copy to ~/.local/bin/hearthai, make it executable and set HEARTHAI_DIR to your checkout.
+HEARTHAI_DIR="${HEARTHAI_DIR:-$HOME/src/HearthAI}"
+cd "$HEARTHAI_DIR" || exit 1
+exec python3 -m hearthai "$@"

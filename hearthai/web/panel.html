@@ -1,0 +1,1236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HearthAI</title>
+<style>
+:root {
+  --bg: #0e0c0a; --panel: #1a1612; --panel2: #231e18; --line: #332b22; --line2: #45392c;
+  --text: #f1ebe2; --muted: #b3a795; --dim: #7a6f60;
+  --accent: #f0b54a; --accent2: #e07a3c; --good: #76d18e; --warn: #ffc15a; --bad: #ff7a6b; --mana: #5aa9ff;
+  --radius: 14px; --shadow: 0 10px 30px -12px rgba(0,0,0,.6);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+body { background: radial-gradient(1100px 500px at 10% -10%, rgba(240,181,74,.08), transparent 60%), var(--bg);
+  background-attachment: fixed; min-height: 100vh; }
+header { display: flex; gap: 12px; align-items: center; padding: 10px 18px; border-bottom: 1px solid var(--line);
+  background: rgba(26,22,18,.85); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 3; flex-wrap: wrap; }
+header h1 { font-size: 17px; margin: 0 6px 0 0; font-weight: 750; }
+header h1 .name > span { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tabs button.on { border-color: var(--accent); color: var(--accent); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dim); display: inline-block; }
+.dot.live { background: var(--good); box-shadow: 0 0 8px var(--good); }
+.pill { padding: 2px 10px; border-radius: 999px; background: var(--panel2); color: var(--muted); font-size: 13px; }
+.spacer { flex: 1; }
+button, select { background: var(--panel2); color: var(--text); border: 1px solid var(--line2); border-radius: 9px;
+  padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+button:hover, select:hover { border-color: var(--accent); }
+button.primary { background: linear-gradient(180deg, #6b4a1c, #50361a); border-color: #9a6c2c; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; padding: 16px; max-width: 1500px; margin: 0 auto; }
+@media (max-width: 1000px) { main { grid-template-columns: 1fr; padding: 12px 16px; } }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px;
+  margin-bottom: 16px; min-width: 0; box-shadow: var(--shadow); }
+section h2 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 650; }
+.muted { color: var(--muted); } .dim { color: var(--dim); } .small { font-size: 13px; }
+#advice .label { color: var(--muted); font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+#advice .do { font-size: 24px; font-weight: 650; margin: 8px 0 10px; line-height: 1.25; }
+#advice ol.steps { margin: 4px 0 8px; padding-left: 1.4em; font-size: 21px; font-weight: 600; }
+#advice ol.steps li { margin: 2px 0 6px; }
+#advice ol.steps li::marker { color: var(--accent); font-weight: 750; }
+#advice .row { margin: 6px 0; }
+#advice .row b { display: inline-block; min-width: 66px; font-size: 12px; letter-spacing: .6px; color: var(--muted); }
+#advice .watch { color: var(--warn); } #advice .next { color: #9fd0ff; } #advice .learn { color: var(--good); }
+.thinking { animation: pulse 1.2s infinite; } @keyframes pulse { 50% { opacity: .4; } }
+.side { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.hero { display: flex; gap: 10px; align-items: center; }
+.hero .hp { font-size: 22px; font-weight: 750; color: #ff9b8a; }
+.hero .armor { color: #c9d1db; font-weight: 650; }
+.mana { color: var(--mana); font-weight: 700; }
+.row-cards { display: flex; gap: 8px; flex-wrap: wrap; min-height: 40px; align-items: flex-end; }
+.card { position: relative; width: 112px; border-radius: 10px; cursor: default; }
+.card img { width: 112px; display: block; }
+.card.text { background: var(--panel2); border: 1px solid var(--line2); padding: 6px 8px; min-height: 90px; font-size: 12px; }
+.card.text .n { font-weight: 650; font-size: 13px; }
+.card.play { outline: 2px solid var(--good); outline-offset: -2px; }
+.card.adv { outline: 3px solid var(--accent); outline-offset: -2px; box-shadow: 0 0 14px rgba(240,181,74,.6); }
+.minion { width: 96px; height: 118px; position: relative; text-align: center; font-size: 11px; cursor: default; }
+.minion .pic { width: 84px; height: 100px; margin: 0 auto; border-radius: 50% 50% 46% 46%; background: var(--panel2) center/cover no-repeat;
+  border: 3px solid #6b5a43; box-shadow: 0 4px 10px rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.minion .pic span { padding: 4px; font-weight: 650; text-shadow: 0 1px 3px #000; }
+.minion .n { position: absolute; left: 0; right: 0; bottom: -2px; font-size: 11px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+.minion .a, .minion .h { position: absolute; bottom: 14px; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 16px; color: #fff; text-shadow: 0 1px 2px #000; border: 2px solid rgba(0,0,0,.5); }
+.minion .a { left: 2px; background: radial-gradient(circle at 35% 30%, #ffd36b, #c98a12); }
+.minion .h { right: 2px; background: radial-gradient(circle at 35% 30%, #ff8b78, #b3271b); }
+.minion .h.dmg { color: #ffd0c8; box-shadow: 0 0 0 2px var(--bad); }
+.minion .fl { position: absolute; top: -4px; left: 0; right: 0; font-size: 10px; color: #f3e6c8; text-shadow: 0 1px 3px #000; }
+.minion.taunt .pic { border-radius: 14px; border: 5px solid #a7b0b8; }
+.minion.shield .pic { box-shadow: 0 0 0 4px rgba(255,220,120,.85), 0 0 14px rgba(255,220,120,.7); }
+.minion.can .pic { border-color: var(--good); box-shadow: 0 0 12px rgba(118,209,142,.8); }
+.minion.adv .pic { border-color: var(--accent); box-shadow: 0 0 16px rgba(240,181,74,.9); }
+.minion.sleep .pic { filter: saturate(.6) brightness(.8); }
+.gameover { border: 1px solid var(--line2); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; font-size: 18px; font-weight: 700; display: flex; gap: 12px; align-items: center; }
+.gameover.won { border-color: var(--good); color: var(--good); } .gameover.lost { border-color: var(--bad); color: var(--bad); }
+.board { background: rgba(255,255,255,.02); border: 1px dashed var(--line); border-radius: 12px; padding: 10px; margin: 6px 0; }
+.notes div { margin: 3px 0; }
+.notes .lethal { color: var(--good); font-weight: 700; } .notes .danger { color: var(--bad); font-weight: 700; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+td, th { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+th { color: var(--muted); font-weight: 600; } td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.won { color: var(--good); } .lost { color: var(--bad); }
+.tracker td.left0 { color: var(--dim); text-decoration: line-through; }
+#tip { position: fixed; pointer-events: none; z-index: 10; display: none; }
+#tip img { width: 240px; filter: drop-shadow(0 8px 20px rgba(0,0,0,.7)); }
+.hist .item { border-top: 1px solid var(--line); padding: 6px 0; font-size: 13px; }
+.warnbox { border: 1px solid var(--warn); color: var(--warn); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; }
+.hidden { display: none !important; }
+body:not([data-tab="live"]) #gameinfo { display: none; }
+header { gap: 8px; } header .tabs button { padding: 6px 10px; } #provider { max-width: 190px; } #mode { max-width: 170px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; }
+.kv div:nth-child(odd) { color: var(--dim); }
+.kv div { min-width: 0; overflow-wrap: anywhere; }
+.ok { color: var(--good); } .bad { color: var(--bad); }
+.tiles { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.tile { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; min-width: 120px; }
+.tile .v { font-size: 22px; font-weight: 750; } .tile .l { font-size: 12px; color: var(--muted); }
+.bar { height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; min-width: 80px; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); }
+.std { font-size: 11px; color: var(--accent); border: 1px solid var(--line2); border-radius: 6px; padding: 0 5px; margin-left: 6px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.lc { position: relative; cursor: pointer; border-radius: 10px; }
+.lc img { width: 100%; display: block; }
+.lc.unowned img { filter: grayscale(.85) brightness(.55); }
+.lc .own { white-space: nowrap; position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.75); border-radius: 8px; padding: 0 7px; font-size: 12px; font-weight: 700; }
+.lc .txt { background: var(--panel2); border: 1px solid var(--line2); border-radius: 10px; padding: 6px; font-size: 12px; min-height: 120px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
+.filters input[type=text] { background: var(--panel2); color: var(--text); border: 1px solid var(--line2); border-radius: 9px; padding: 6px 10px; font: inherit; min-width: 200px; }
+.costs button { padding: 4px 9px; } .costs button.on { border-color: var(--mana); color: var(--mana); }
+.deckrow { display: flex; gap: 8px; align-items: center; padding: 3px 6px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.deckrow:hover { background: var(--panel2); }
+.deckrow .c { color: var(--mana); font-weight: 700; width: 20px; text-align: right; }
+.deckrow .n { flex: 1; } .deckrow .x { color: var(--muted); }
+.deckrow.missing .n { color: var(--bad); }
+.deckrow.LEGENDARY .n, .deckrow.Legendary .n { color: #ffb84d; }
+.curve { display: flex; gap: 4px; align-items: flex-end; height: 70px; margin: 8px 0; }
+.curve div { flex: 1; background: linear-gradient(180deg, var(--accent), var(--accent2)); border-radius: 4px 4px 0 0; position: relative; min-height: 2px; }
+.curve div span { position: absolute; top: -18px; width: 100%; text-align: center; font-size: 11px; color: var(--muted); }
+.curvelbl { display: flex; gap: 4px; font-size: 11px; color: var(--dim); } .curvelbl span { flex: 1; text-align: center; }
+textarea { width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--line2); border-radius: 9px; padding: 8px; font: inherit; font-size: 13px; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 20; }
+.modal > div { background: var(--panel); border: 1px solid var(--line2); border-radius: 14px; padding: 18px; width: min(560px, 92vw); max-height: 88vh; overflow: auto; }
+.modal label { display: block; margin: 8px 0 3px; color: var(--muted); font-size: 13px; }
+.modal select, .modal input { width: 100%; }
+.modal input { background: var(--panel2); color: var(--text); border: 1px solid var(--line2); border-radius: 9px; padding: 6px 10px; font: inherit; }
+.quest { border-top: 1px solid var(--line); padding: 8px 0; }
+.quest .top { display: flex; gap: 8px; align-items: baseline; }
+.quest .pool { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); min-width: 70px; }
+.quest .d { flex: 1; } .quest .xp { color: var(--mana); font-size: 13px; white-space: nowrap; }
+.quest .tip { font-size: 12px; color: var(--muted); margin: 3px 0 0 78px; }
+.quest .bar { margin: 4px 0 0 78px; }
+.track .lvl { font-size: 30px; font-weight: 800; }
+.spark { width: 100%; height: 60px; }
+.set-row { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.set-row:first-of-type { border-top: 0; }
+.set-row label.k { min-width: 230px; color: var(--text); }
+.set-row .help { flex-basis: 100%; font-size: 12px; color: var(--dim); margin-top: -2px; }
+.set-row input[type=number], .set-row input[type=text] { background: var(--panel2); color: var(--text); border: 1px solid var(--line2); border-radius: 9px; padding: 5px 9px; font: inherit; width: 140px; }
+.saved { color: var(--good); font-size: 12px; opacity: 0; transition: opacity .3s; } .saved.on { opacity: 1; }
+.setgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 12px; font-size: 13px; }
+.pull { border-top: 1px solid var(--line); padding: 8px 0; }
+.pull .g { color: #ffd76a; font-weight: 700; }
+
+/* ---- design pass (MTGAI-style layout, Hearthstone colours) ---- */
+:root { --panel: #19150f; --panel2: #221c15; --line: #2f271e; --line2: #44382a; --me: #5fb0ff; --them: #ff8a4c; --radius: 16px;
+  --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 12px 30px -14px rgba(0,0,0,.7); }
+html, body { font-family: Inter, "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { background: radial-gradient(1200px 520px at 12% -12%, rgba(240,181,74,.09), transparent 60%),
+  radial-gradient(900px 420px at 100% 0%, rgba(224,122,60,.07), transparent 60%), var(--bg); background-attachment: fixed; }
+header { display: block; padding: 0; gap: 0; }
+header .topbar { display: flex; gap: 12px; align-items: center; padding: 10px 20px; flex-wrap: wrap; }
+header nav.tabs { display: flex; gap: 6px; padding: 8px 20px; border-top: 1px solid var(--line); overflow-x: auto; }
+header nav.tabs button { display: inline-flex; align-items: center; gap: 7px; background: transparent; border: 1px solid transparent; color: var(--muted); padding: 7px 13px; border-radius: 10px; }
+header nav.tabs button:hover { color: var(--text); background: rgba(255,255,255,.03); border-color: transparent; }
+header nav.tabs button.on { color: var(--accent); background: rgba(240,181,74,.08); border-color: rgba(240,181,74,.45); box-shadow: 0 2px 0 -1px var(--accent); }
+svg.ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+header h1 { display: flex; align-items: center; gap: 8px; font-size: 18px; letter-spacing: .01em; }
+header h1 .mark { width: 24px; height: 24px; }
+header h1 .mark path:first-child { stroke: var(--accent); stroke-width: 1.6; }
+header h1 .mark .flame { fill: url(#flamegrad); fill: var(--accent2); }
+label.tog { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; cursor: pointer; }
+.chips-row { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); font-size: 13px; color: var(--muted); cursor: pointer; }
+.chip b { color: var(--text); font-weight: 650; }
+.chip .coin { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe08a, #c9921a); box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+.chip .dustd { width: 10px; height: 10px; transform: rotate(45deg); background: linear-gradient(135deg, #b9e6ff, #6aa8ff); border-radius: 2px; }
+.chip .lvl { color: var(--accent); font-weight: 700; }
+.chip .xpbar { width: 44px; height: 4px; background: var(--line2); border-radius: 2px; overflow: hidden; } .chip .xpbar i { display: block; height: 100%; background: var(--accent); }
+section { background: linear-gradient(180deg, rgba(255,255,255,.022), transparent 42%), var(--panel); border-radius: var(--radius); padding: 16px 18px; }
+section h2 { font-size: 12px; letter-spacing: .12em; }
+.tile { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; background: var(--panel2); border: 1px solid var(--line); border-radius: 13px; padding: 12px 16px; min-width: 140px; }
+.tile .l { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+.tile .v { font-size: 26px; font-weight: 750; line-height: 1.15; }
+/* hero tiles */
+.heroes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 700px) { .heroes { grid-template-columns: 1fr; } }
+.herotile { position: relative; background: var(--panel2); border: 1px solid var(--line); border-left: 4px solid var(--me); border-radius: 13px; padding: 12px 16px; min-height: 120px; }
+.herotile.them { border-left-color: var(--them); }
+.herotile.turn { box-shadow: 0 0 0 1px rgba(240,181,74,.35), 0 0 18px -6px rgba(240,181,74,.5); }
+.herotile .who { display: flex; gap: 8px; align-items: baseline; color: var(--muted); font-size: 13px; }
+.herotile .who b { color: var(--text); font-size: 15px; }
+.herotile .hp { font-size: 34px; font-weight: 800; line-height: 1.1; color: var(--text); display: flex; align-items: baseline; gap: 10px; }
+.herotile .hp small { font-size: 14px; color: var(--muted); font-weight: 600; }
+.herotile .hpbar { height: 6px; background: var(--line2); border-radius: 3px; overflow: hidden; margin: 6px 0 8px; }
+.herotile .hpbar i { display: block; height: 100%; background: linear-gradient(90deg, #4fbf74, #8fdc8a); }
+.herotile .hpbar i.low { background: linear-gradient(90deg, #d94b3d, #ff8a6b); } .herotile .hpbar i.mid { background: linear-gradient(90deg, #e0a03c, #ffd36b); }
+.crystals { display: inline-flex; gap: 3px; vertical-align: middle; margin-right: 8px; }
+.crystals i { width: 11px; height: 11px; transform: rotate(45deg); border-radius: 2px; background: linear-gradient(135deg, #8fd0ff, #2f7fe0); box-shadow: 0 0 6px rgba(90,169,255,.5); }
+.crystals i.used { background: #2a3442; box-shadow: none; } .crystals i.locked { background: #5a2a2a; box-shadow: none; }
+.herotile .bits { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; font-size: 13px; }
+.armor { display: inline-flex; align-items: center; gap: 4px; color: #d9e1ea; font-size: 15px; font-weight: 700; }
+.boardlbl { font-size: 12px; color: var(--muted); margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .08em; }
+.board { border-radius: 14px; min-height: 140px; display: flex; align-items: center; padding: 12px; margin: 0; }
+.board.them { background: linear-gradient(180deg, rgba(255,138,76,.06), rgba(255,138,76,.015)); border: 1px solid rgba(255,138,76,.18); }
+.board.me { background: linear-gradient(180deg, rgba(95,176,255,.015), rgba(95,176,255,.06)); border: 1px solid rgba(95,176,255,.18); }
+.board .row-cards { justify-content: center; width: 100%; }
+section.decision { border-color: rgba(240,181,74,.4); }
+/* advice */
+#advice .advgrid { display: flex; gap: 16px; align-items: flex-start; }
+#advice .advtext { flex: 1; min-width: 0; }
+#advice .advcards { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 46%; }
+#advice .advcards img { width: 120px; border-radius: 10px; filter: drop-shadow(0 0 10px rgba(240,181,74,.45)); }
+#advice .label { justify-content: space-between; }
+/* home */
+#home .homegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+#home .card2 { background: var(--panel2); border: 1px solid var(--line); border-radius: 13px; padding: 12px 16px; }
+#home .card2 h3 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 650; }
+#home .big { font-size: 26px; font-weight: 750; }
+#home .hero-line { font-size: 22px; font-weight: 700; margin: 2px 0 12px; }
+.minibar { height: 5px; background: var(--line2); border-radius: 3px; overflow: hidden; margin: 4px 0 8px; } .minibar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); }
+/* ?mini: the narrow pop-out (overlay window): advice, the decision and a compact game line */
+#fullpanel, #mini { display: none; }
+body.mini .topbar > :not(.dot):not(h1):not(#gameinfo):not(.spacer):not(#ask):not(#fullpanel) { display: none; }
+body.mini header .topbar { padding: 6px 10px; gap: 8px; } body.mini header h1 { font-size: 15px; }
+body.mini #ask { padding: 4px 10px; font-size: 13px; }
+body.mini #fullpanel { display: inline; color: var(--accent); font-size: 13px; text-decoration: none; }
+body.mini nav, body.mini main > aside, body.mini #home, body.mini #game > section:not(#choice-sec) { display: none; }
+body.mini main { grid-template-columns: 1fr; padding: 8px; gap: 8px; }
+body.mini section { padding: 10px 12px; margin-bottom: 8px; }
+body.mini section h2 { margin-bottom: 6px; }
+body.mini #mini { display: block; }
+body.mini #advice .do { font-size: 18px; } body.mini #advice ol.steps { font-size: 16px; } body.mini #advice ol.steps li { margin: 1px 0 3px; }
+body.mini #advice .label { font-size: 11.5px; gap: 2px 8px; }
+body.mini #advice .advgrid { display: block; } body.mini #advice .advcards { max-width: none; justify-content: flex-start; margin-top: 6px; }
+body.mini #advice .advcards img { width: 72px; }
+body.mini .card, body.mini .card img { width: 66px; } body.mini .card.text { min-height: 0; padding: 3px 5px; font-size: 11px; }
+body.mini .card.text .dim { display: none; }
+.mrow { margin: 2px 0; } .mrow .sub { color: var(--muted); font-size: 13px; }
+.mrow.lethal { color: var(--good); font-weight: 700; } .mrow.danger { color: var(--bad); font-weight: 700; }
+.mhp { height: 4px; background: var(--line2); border-radius: 2px; overflow: hidden; margin: 2px 0 6px; } .mhp i { display: block; height: 100%; background: var(--good); }
+.mhp i.mid { background: var(--warn); } .mhp i.low { background: var(--bad); }
+.mbrd { font-size: 13px; } .mbrd span { white-space: nowrap; } .mbrd b { color: var(--text); }
+/* ?anon (screenshots): blur BattleTags, gold, dust, records, file paths and player notes */
+body.anon .priv, body.anon #wallet b, body.anon #h-tiles .v, body.anon #h-adv :is(b, td.num),
+body.anon :is(#bydeck, #byarch, #byclass, #byother) :is(td.num, .bar), body.anon #s-paths > div:nth-child(even),
+body.anon #s-notes, body.anon #g-hist, body.anon #h-insights { filter: blur(7px); }
+a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; font-size: 13px; } a.lnk:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <div class="topbar">
+    <span class="dot" id="live" title="Game in progress"></span>
+    <h1><svg class="mark" viewBox="0 0 24 24"><path d="M12 2l8.7 5v10L12 22l-8.7-5V7z" fill="none"/><path d="M12 6.5c1.6 2 3.4 3.6 3.4 6.3a3.4 3.4 0 0 1-6.8 0c0-1.4.6-2.4 1.4-3.2.1 1 .6 1.7 1.2 2 .1-2 .3-3.4.8-5.1z" class="flame"/></svg><span class="name">Hearth<span>AI</span></span></h1>
+    <span class="pill hidden" id="gameinfo"></span>
+    <span id="wallet" class="chips-row"></span>
+    <span class="spacer"></span>
+    <label class="tog"><input type="checkbox" id="imgs" checked> Card images</label>
+    <label class="tog"><input type="checkbox" id="auto"> Auto advice</label>
+    <select id="mode" title="How the advice talks to you">
+      <option value="learn">Learning (explains)</option>
+      <option value="normal">Normal</option>
+      <option value="quiet">Expert (short)</option>
+    </select>
+    <select id="provider" title="AI provider">
+      <option value="codex">Codex (ChatGPT)</option><option value="claude">Claude</option>
+      <option value="agy">Antigravity (Gemini)</option><option value="none">No AI</option>
+    </select>
+    <button id="popout" title="Show a small advice panel on top of Hearthstone (hearthai overlay hides and shows it)">Pop out</button>
+    <a id="fullpanel" href="/" target="_blank" title="Open the full panel in your browser">Full panel ↗</a>
+    <button class="primary" id="ask">Ask now</button>
+  </div>
+  <nav class="tabs">
+    <button data-tab="live" class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Live</button>
+    <button data-tab="history"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
+    <button data-tab="collection"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>Collection</button>
+    <button data-tab="meta"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Meta decks</button>
+    <button data-tab="gold"><svg class="ic" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>Gold &amp; rewards</button>
+    <button data-tab="builder"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Deck builder</button>
+    <button data-tab="settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
+  </nav>
+</header>
+
+<main id="p-live">
+  <div>
+    <div id="warn"></div>
+    <section id="home" class="hidden"></section>
+    <section id="advice"><h2>Advice</h2><div class="muted">Waiting for a game. Start a match in Hearthstone.</div></section>
+    <div id="mini"></div>
+    <div id="game" class="hidden">
+      <section>
+        <h2 id="game-h">Game</h2>
+        <div id="gameover"></div>
+        <div class="heroes"><div id="me-side" class="herotile me"></div><div id="them-side" class="herotile them"></div></div>
+      </section>
+      <section id="choice-sec" class="hidden decision"><h2>Decision</h2><div id="choice"></div></section>
+      <section>
+        <h2>Board</h2>
+        <div class="row-cards" id="them-hand"></div>
+        <div class="boardlbl">Opponent</div>
+        <div class="board them"><div class="row-cards" id="them-board"></div></div>
+        <div class="boardlbl">You</div>
+        <div class="board me"><div class="row-cards" id="me-board"></div></div>
+        <div class="boardlbl">Your hand <span class="dim">· <span class="ok">green</span> = playable now · <span style="color:var(--accent)">gold</span> = advised</span></div>
+        <div class="row-cards" id="me-hand"></div>
+      </section>
+    </div>
+  </div>
+  <aside>
+    <section id="read"><h2>Quick read</h2><div class="notes muted">No game yet.</div></section>
+    <section id="tracker" class="hidden"><h2>Your deck</h2><div></div></section>
+    <section id="played" class="hidden"><h2>Opponent has played</h2><div class="small"></div></section>
+    <section id="hist" class="hist"><h2>Earlier advice</h2><div class="small muted">None yet.</div></section>
+    <section><h2>Status</h2><div id="status" class="small muted"></div></section>
+  </aside>
+</main>
+
+<main id="p-history" class="hidden">
+  <div>
+    <section><h2>Record</h2><div id="h-tiles" class="tiles"></div></section>
+    <section id="h-ins-sec"><h2>Insights</h2><div id="h-insights" class="small"></div></section>
+    <section><h2>Last 30 days</h2><div id="h-daily"></div><h2 style="margin-top:14px">Activity</h2><div id="h-cal"></div></section>
+    <section><h2>Games <a class="lnk" href="/api/export/games.csv" style="float:right;text-transform:none;letter-spacing:0">Export CSV</a></h2>
+      <div class="filters"><input type="text" id="h-q" placeholder="Search class, deck, opponent…"><select id="h-res"><option value="">All results</option><option>WON</option><option>LOST</option></select></div>
+      <div id="games"></div></section>
+  </div>
+  <aside>
+    <section><h2>Playbook</h2><div id="h-playbook" class="small"></div></section>
+    <section><h2>Advice tracking</h2><div id="h-adv" class="small"></div></section>
+    <section><h2>By deck</h2><div id="bydeck"></div></section>
+    <section><h2>Vs opponent decks</h2><div id="byarch"></div></section>
+    <section><h2>Vs classes</h2><div id="byclass"></div></section>
+    <section><h2>Game length · mulligan · mode</h2><div id="byother"></div></section>
+  </aside>
+</main>
+
+<main id="p-collection" class="hidden">
+  <div>
+    <section><h2>Your collection</h2><div id="coll-tiles" class="tiles"></div>
+      <div class="small muted" id="coll-note"></div>
+      <div style="margin-top:8px"><button id="coll-refresh">Read collection now</button></div></section>
+    <section><h2>Your cards</h2>
+      <div class="filters">
+        <input type="text" id="c-q" placeholder="Search your cards">
+        <select id="c-cls"><option value="">All classes</option></select>
+        <select id="c-set"><option value="">All sets</option></select>
+        <select id="c-rarity"><option value="">Any rarity</option><option>COMMON</option><option>RARE</option><option>EPIC</option><option>LEGENDARY</option></select>
+        <select id="c-owned"><option value="yes">Cards I own</option><option value="missing">Missing copies</option><option value="no">Not owned</option><option value="any">Every card</option></select>
+        <select id="c-fmt"><option value="Wild">All formats</option><option>Standard</option></select>
+        <select id="c-sort"><option value="cost">By cost</option><option value="newest">Newest first</option><option value="rarity">By rarity</option><option value="name">By name</option></select>
+      </div>
+      <div class="small dim" id="c-count"></div>
+      <div class="grid" id="c-grid"></div>
+      <div style="margin-top:8px"><button id="c-more" class="hidden">Show more</button></div>
+    </section>
+    <section><h2>Recent pulls</h2><div id="pulls" class="small muted">Open packs in Hearthstone: HearthAI re-reads your collection every few minutes (or press "Read collection now") and lists what you got here.</div></section>
+  </div>
+  <aside>
+    <section><h2>Sets</h2><div id="sets"></div></section>
+  </aside>
+</main>
+
+<main id="p-meta" class="hidden" style="grid-template-columns: minmax(0,1fr) 400px">
+  <div>
+    <section>
+      <h2>Meta decks</h2>
+      <div class="filters">
+        <select id="m-fmt"><option>Standard</option><option>Wild</option></select>
+        <select id="m-cls"><option value="">All classes</option></select>
+        <select id="m-sort"><option value="score">Best for me</option><option value="wr">Win rate vs field</option><option value="share">Most played</option><option value="dust">Cheapest for me</option></select>
+        <select id="m-dust"><option value="">Any cost</option><option value="0">Can build now (0 dust)</option><option value="mine">Within my dust</option><option value="1600">Up to 1,600 dust</option><option value="4000">Up to 4,000 dust</option></select>
+        <button id="m-refresh">Refresh</button>
+      </div>
+      <div class="small dim" id="m-note"></div>
+      <table id="m-table" style="margin-top:8px"></table>
+    </section>
+  </div>
+  <aside>
+    <section id="m-deck"><h2>Deck</h2><div class="small muted">Click a deck to see its list and what you're missing.</div></section>
+  </aside>
+</main>
+
+<main id="p-gold" class="hidden">
+  <div>
+    <section><h2>Wallet</h2><div id="g-tiles" class="tiles"></div><div class="small dim" id="g-note"></div>
+      <div style="margin-top:8px"><button id="g-refresh">Read now</button></div></section>
+    <section id="g-track"><h2>Rewards track</h2><div class="muted small">Not read yet.</div></section>
+    <section><h2>Quests</h2><div class="small dim" id="g-timers"></div><div id="g-quests"></div></section>
+  </div>
+  <aside>
+    <section><h2>Plan</h2><button class="primary" id="g-plan">✨ Ask the AI for a plan</button><div id="g-report" style="margin-top:10px"></div></section>
+    <section><h2>What to spend gold on</h2><div id="g-packs" class="small"></div></section>
+    <section><h2>Gold and dust over time</h2><div id="g-hist" class="small dim">Builds up as HearthAI reads your wallet.</div></section>
+  </aside>
+</main>
+
+<main id="p-settings" class="hidden">
+  <div>
+    <section><h2>Advice</h2><div id="s-advice"></div></section>
+    <section><h2>AI</h2><div id="s-ai"></div></section>
+    <section><h2>About you (player notes)</h2>
+      <div class="small dim" style="margin-bottom:6px">Added to every AI question, so it is sent to the AI provider you picked. Keep it about the game: who plays, how experienced, what you like.</div>
+      <textarea id="s-notes" rows="9"></textarea>
+      <div style="margin-top:6px"><button class="primary" id="s-notes-save">Save notes</button> <span class="saved" id="s-notes-ok">Saved</span></div></section>
+    <section><h2>Standard sets</h2>
+      <div class="small dim" style="margin-bottom:6px">Which sets count as Standard in the deck builder, meta pricing and AI builds. Update this after a rotation.</div>
+      <div class="setgrid" id="s-sets"></div>
+      <div style="margin-top:8px"><button id="s-sets-reset">Reset to HearthAI's default</button> <span class="saved" id="s-sets-ok">Saved</span></div></section>
+  </div>
+  <aside>
+    <section><h2>Game &amp; data</h2><div id="s-data" class="small"></div></section>
+    <section><h2>Panel</h2><div id="s-panel"></div></section>
+    <section><h2>Files</h2><div id="s-paths" class="kv"></div></section>
+  </aside>
+</main>
+
+<main id="p-builder" class="hidden" style="grid-template-columns: minmax(0,1fr) 360px">
+  <div>
+    <section>
+      <div class="filters">
+        <input type="text" id="f-q" placeholder="Search name or text (e.g. taunt, draw, murloc)">
+        <select id="f-cls"><option value="">All classes</option></select>
+        <select id="f-fmt"><option>Standard</option><option>Wild</option></select>
+        <select id="f-type"><option value="">Any type</option><option>MINION</option><option>SPELL</option><option>WEAPON</option><option>LOCATION</option><option>HERO</option></select>
+        <select id="f-rarity"><option value="">Any rarity</option><option>FREE</option><option>COMMON</option><option>RARE</option><option>EPIC</option><option>LEGENDARY</option></select>
+        <select id="f-set"><option value="">Any set</option></select>
+        <select id="f-owned"><option value="any">All cards</option><option value="yes">Owned</option><option value="no">Not owned</option><option value="missing">Missing copies</option></select>
+        <span class="costs" id="f-cost"></span>
+      </div>
+      <div class="small dim" id="lib-count"></div>
+      <div class="grid" id="lib"></div>
+    </section>
+  </div>
+  <aside>
+    <section id="deck">
+      <h2>Deck</h2>
+      <div class="filters">
+        <input type="text" id="d-name" placeholder="Deck name" style="min-width:0;flex:1">
+      </div>
+      <div class="filters">
+        <select id="d-cls"></select>
+        <select id="d-fmt"><option>Standard</option><option>Wild</option></select>
+      </div>
+      <div class="filters">
+        <button id="d-new">New</button><button id="d-save" class="primary">Save</button><button id="d-del">Delete</button>
+        <button id="d-import">Import code</button><button id="d-copy">Copy code</button>
+      </div>
+      <div class="filters">
+        <button id="d-aibuild" class="primary">✨ AI build from my cards</button><button id="d-review">AI review</button>
+      </div>
+      <div id="d-summary" class="small"></div>
+      <div class="curve" id="d-curve"></div><div class="curvelbl"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7+</span></div>
+      <div id="d-list" style="margin-top:8px"></div>
+      <div id="d-report" style="margin-top:10px"></div>
+    </section>
+    <section><h2>Saved decks</h2><div id="d-saved" class="small"></div></section>
+  </aside>
+</main>
+<div id="modal"></div>
+<div id="tip"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let S = {}, imgs = true;
+try { imgs = localStorage.getItem("imgs") !== "0"; } catch (e) {}
+$("#imgs").checked = imgs;
+
+function post(url, body) {
+  return fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})}).then(r => r.json());
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  for (const t of ["live", "history", "collection", "meta", "gold", "builder", "settings"]) $("#p-" + t).classList.toggle("hidden", b.dataset.tab !== t);
+  if (b.dataset.tab === "history") loadHistory();
+  if (b.dataset.tab === "collection") loadCollection();
+  if (b.dataset.tab === "builder") initBuilder();
+  if (b.dataset.tab === "meta") loadMeta();
+  if (b.dataset.tab === "gold") loadGold();
+  if (b.dataset.tab === "settings") loadSettings();
+  document.body.dataset.tab = b.dataset.tab;
+  try { localStorage.setItem("tab", b.dataset.tab); } catch (e) {}
+});
+$("#ask").onclick = () => post("/api/ask");
+const MINI = /[?&]mini\b/.test(location.search);  // the pop-out: advice and the essentials only
+if (MINI) { document.body.classList.add("mini"); document.title = "HearthAI mini"; }
+if (/[?&]anon\b/.test(location.search)) {  // screenshots: hide your numbers, even inside AI text
+  document.body.classList.add("anon");
+  const rx = /(\d[\d,.]*)(\s*-?\s*(?:gold|dust|packs? opened))/gi;
+  const scrub = root => {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hits = [];
+    for (let n = w.nextNode(); n; n = w.nextNode())
+      if (new RegExp(rx.source, "i").test(n.nodeValue) && !n.parentElement.closest(".priv, script, style, textarea")) hits.push(n);
+    for (const n of hits) {
+      const span = document.createElement("span");
+      span.innerHTML = esc(n.nodeValue).replace(rx, '<span class="priv">$1</span>$2');
+      n.replaceWith(...span.childNodes);
+    }
+  };
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(x => x.nodeType === 1 ? scrub(x) : x.parentElement && scrub(x.parentElement))))
+    .observe(document.body, {childList: true, subtree: true});
+}
+// Pop out: HearthAI starts an always-on-top overlay window (Wayland layer-shell) showing ?mini; if that
+// can't run here, a normal small browser window instead.
+$("#popout").onclick = () => {
+  const b = $("#popout"), o = b.textContent; b.textContent = "Opening…";
+  post("/api/overlay", {action: "open"}).catch(() => ({})).then(r => {
+    b.textContent = o;
+    if (!r.ok) { if (r.error) console.warn("overlay:", r.error); window.open("/?mini", "hearthai-mini", "width=420,height=760"); }
+  });
+};
+$("#auto").onchange = e => post("/api/option", {key: "auto", value: e.target.checked});
+$("#mode").onchange = e => post("/api/option", {key: "mode", value: e.target.value});
+$("#provider").onchange = e => post("/api/provider", {provider: e.target.value});
+$("#imgs").onchange = e => { imgs = e.target.checked; try { localStorage.setItem("imgs", imgs ? "1" : "0"); } catch (x) {} render(); };
+
+// Hover a card name or card: show its picture.
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest("[data-cid]");
+  const tip = $("#tip");
+  if (!t || !t.dataset.cid) { tip.style.display = "none"; return; }
+  if (tip.dataset.cid !== t.dataset.cid) { tip.innerHTML = `<img src="/img/${encodeURIComponent(t.dataset.cid)}">`; tip.dataset.cid = t.dataset.cid; }
+  tip.style.display = "block";
+  const x = e.clientX + 260 > innerWidth ? e.clientX - 260 : e.clientX + 18;
+  tip.style.left = x + "px"; tip.style.top = Math.max(8, Math.min(e.clientY - 120, innerHeight - 360)) + "px";
+});
+
+function advisedNames() {
+  const a = (S.advice || {}).answer || {};
+  const text = (a.do || "").toLowerCase();
+  return n => n && text.includes(String(n).toLowerCase());
+}
+
+function cardEl(c, opts = {}) {
+  const adv = opts.adv && opts.adv(c.name) ? " adv" : "";
+  const play = c.playable ? " play" : "";
+  if (c.hidden) {
+    const extra = c.created_by ? `<div class="dim">from ${esc(c.created_by)}</div>` : (c.held_since_turn ? `<div class="dim">held since T${Math.ceil(c.held_since_turn/2)}</div>` : "");
+    return `<div class="card text" style="width:70px;min-height:60px"><div class="n">?</div>${extra}</div>`;
+  }
+  if (imgs && c.card_id) return `<div class="card${play}${adv}" data-cid="${esc(c.card_id)}" title="${esc(c.name)}"><img loading="lazy" src="/img/${encodeURIComponent(c.card_id)}" alt="${esc(c.name)}"></div>`;
+  return `<div class="card text${play}${adv}" data-cid="${esc(c.card_id || "")}"><div class="n"><span class="mana">${c.cost ?? ""}</span> ${esc(c.name)}</div>
+    ${c.attack !== undefined ? `<div><b>${c.attack}/${c.health}</b></div>` : ""}<div class="dim">${esc(c.text || "")}</div></div>`;
+}
+
+function minionEl(m, opts = {}) {
+  const f = m.flags || [];
+  const cls = ["minion"];
+  if (f.includes("Taunt")) cls.push("taunt");
+  if (f.includes("Divine Shield")) cls.push("shield");
+  if (m.playable && opts.live) cls.push("can");
+  if (m.exhausted) cls.push("sleep");
+  if (opts.adv && opts.adv(m.name)) cls.push("adv");
+  const dmg = m.max_health && m.health < m.max_health ? " dmg" : "";
+  const fl = f.filter(x => !["Taunt", "Divine Shield"].includes(x)).join(" · ");
+  const art = imgs && m.card_id ? `style="background-image:url('/art/${encodeURIComponent(m.card_id)}')"` : "";
+  return `<div class="${cls.join(" ")}" data-cid="${esc(m.card_id || "")}" title="${esc(m.name)}${m.text ? ": " + esc(m.text) : ""}">
+    <div class="fl">${esc(fl)}${m.exhausted ? (fl ? " · " : "") + "zzz" : ""}</div>
+    <div class="pic" ${art}>${art ? "" : `<span>${esc(m.name)}</span>`}</div>
+    <span class="a">${m.attack ?? 0}</span><span class="h${dmg}">${m.health ?? 0}</span>
+    <div class="n">${esc(m.name)}</div></div>`;
+}
+
+function sideEl(sd, mine, turn) {
+  if (!sd || !sd.player) return "";
+  const m = sd.mana || {}, hp = sd.hero_power, w = sd.weapon;
+  const max = sd.max_health || 30, h = sd.health ?? 0, pct = Math.max(0, Math.min(100, Math.round(100 * h / max)));
+  const total = Math.max(m.total || 0, 0), avail = m.available || 0, locked = m.locked || 0;
+  const crystals = Array.from({length: Math.min(total, 10)}, (_, i) => `<i class="${i < avail ? "" : i >= total - locked ? "locked" : "used"}"></i>`).join("");
+  return `<div class="who"><b>${mine ? "You" : "Opponent"}</b> ${esc(sd.class || "?")} <span class="dim priv">${esc(sd.name || "")}${sd.ai ? " · AI" : ""}</span></div>
+    <div class="hp">${h}${sd.armor ? `<span class="armor">🛡 ${sd.armor}</span>` : ""}${sd.attack ? `<small>⚔ ${sd.attack} attack</small>` : ""}</div>
+    <div class="hpbar"><i class="${pct <= 33 ? "low" : pct <= 60 ? "mid" : ""}" style="width:${pct}%"></i></div>
+    <div><span class="crystals">${crystals}</span><span class="small"><b style="color:var(--mana)">${avail}</b><span class="dim">/${total} mana${locked ? ` · ${locked} locked` : ""}${m.owed ? ` · ${m.owed} overload next` : ""}</span></span></div>
+    <div class="bits">
+      ${hp ? `<span class="chip" data-cid="${esc(hp.card_id)}">${esc(hp.name)} <b>${hp.cost}</b>${hp.used ? " · used" : hp.playable && mine ? ' · <span class="ok">ready</span>' : ""}</span>` : ""}
+      ${w ? `<span class="chip" data-cid="${esc(w.card_id)}">🗡 ${esc(w.name)} <b>${w.attack}/${w.health}</b></span>` : ""}
+      ${(sd.secrets || []).map(x => `<span class="chip" data-cid="${esc(x.card_id || "")}">? ${esc(x.name)}</span>`).join("")}
+      <span class="dim">hand ${sd.hand_count} · deck ${sd.deck_count}${sd.fatigue ? ` · fatigue ${sd.fatigue}` : ""}</span></div>`;
+}
+
+function advisedCards() {
+  const snap = S.snapshot || {}, a = (S.advice || {}).answer || {};
+  const text = (a.do || "").toLowerCase();
+  if (!text || !snap.me) return [];
+  const pool = [...(snap.me.hand || []), ...((snap.choice || {}).cards || []), ...(snap.me.board || [])];
+  const seen = new Set(), out = [];
+  for (const c of pool) if (c.card_id && c.name && text.includes(c.name.toLowerCase()) && !seen.has(c.card_id)) { seen.add(c.card_id); out.push(c); }
+  return out.slice(0, 3);
+}
+
+function renderAdvice() {
+  const a = S.advice || {};
+  const el = $("#advice");
+  if (!a.status || S.status === "interrupted") { el.innerHTML = `<h2>Advice</h2><div class="muted">${S.status === "interrupted" ? "Paused: Hearthstone isn't running." : S.status === "game" ? "Advice comes at your mulligan, each turn and each Discover." : S.status === "over" ? "That game is over. Press Review this game for an AI review, or start the next match." : "Waiting for a game. Start a match in Hearthstone."}</div>`; return; }
+  const ans = a.answer || {};
+  let body = "";
+  if (a.status === "thinking") body = `<div class="do thinking">Thinking…</div>`;
+  else if (a.status === "error") body = `<div class="do" style="color:var(--bad)">${esc(a.error)}</div>`;
+  else if (a.status === "superseded") body = `<div class="muted">Replaced by a newer decision.</div>`;
+  else {
+    body = ans.steps && ans.steps.length ? `<ol class="steps">${ans.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : `<div class="do">${esc(ans.do || ans.raw || "")}</div>`;
+    for (const [k, cls] of [["why", ""], ["watch", "watch"], ["next", "next"], ["learn", "learn"]])
+      if (ans[k]) body += `<div class="row ${cls}"><b>${k.toUpperCase()}</b> ${esc(ans[k])}</div>`;
+    for (const k of ["result", "key", "mistakes", "good", "lesson"])
+      if (ans[k]) body += `<div class="row"><b>${k.toUpperCase()}</b> ${esc(ans[k])}</div>`;
+  }
+  const u = a.usage ? ` · ${a.usage.input ?? "?"} in / ${a.usage.output ?? "?"} out` : "";
+  const cards = a.status === "done" && imgs ? advisedCards() : [];
+  const fixed = a.corrected ? ` · <span title="${esc(a.corrected.join("; "))}" style="color:var(--warn)">plan corrected once</span>` : "";
+  el.innerHTML = `<h2>Advice</h2><div class="label"><b>${esc(a.label || "")}</b><span>${esc(a.provider || "")}${a.seconds ? ` · ${a.seconds}s${u}` : ""}${fixed}</span></div>
+    <div class="advgrid"><div class="advtext">${body}</div>${cards.length ? `<div class="advcards">${cards.map(c => `<img src="/img/${encodeURIComponent(c.card_id)}" data-cid="${esc(c.card_id)}" alt="${esc(c.name)}">`).join("")}</div>` : ""}</div>`;
+}
+
+function render() {
+  const st = S.status_info || {};
+  $("#live").classList.toggle("live", S.status === "game");
+  $("#auto").checked = !!st.auto;
+  if (st.mode) $("#mode").value = st.mode;
+  if (st.provider_name) $("#provider").value = st.provider_name;
+  const ago = t => { if (!t) return "never"; const m = Math.round((Date.now() / 1000 - t) / 60); return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.round(m / 60) + " h ago"; };
+  const session = (st.log_dir || "").split("/").pop().replace("Hearthstone_", "").replace(/_(\d\d)_(\d\d)_\d\d$/, " $1:$2").replace(/_/g, "-");
+  $("#status").innerHTML = `<div class="kv">
+    <div>Hearthstone</div><div class="${st.hs_running ? "ok" : ""}">${st.hs_running ? "running" : "not running"}</div>
+    <div>Game logs</div><div class="${st.log_config_ok === false ? "bad" : "ok"}" title="${esc(st.log_dir || "")}">${st.log_config_ok === false ? "off: needs setup" : st.log_dir ? "on · session " + esc(session) : "none yet"}</div>
+    <div>Collection</div><div title="${esc(st.collection_error || "")}">${st.collection ? st.collection + " cards · " + ago(st.collection_at) : esc(st.collection_error || "not read yet")}</div>
+    <div>Dust</div><div class="priv">${st.dust ?? "?"}</div>
+    <div>Queued deck</div><div>${esc(st.queued_deck || "none yet")}</div>
+    <div>AI</div><div>${esc(st.provider)}</div>
+    <div>Card data</div><div>${st.cards ? st.cards.toLocaleString() + " cards" : "downloading…"}</div></div>`;
+  $("#warn").innerHTML = S.status === "interrupted" ? `<div class="warnbox">Hearthstone closed during this game (it lost its connection or quit). Start it again: if the game is still running it puts you back in, and the advice carries on. Otherwise the game is in History as unfinished.</div>` : st.log_config_ok === false ? `<div class="warnbox">Hearthstone isn't logging games yet. <button id="fixlogs">Turn on logging</button> then restart Hearthstone.</div>` : (!st.log_dir ? `<div class="warnbox">No Hearthstone logs found yet. Start Hearthstone once.</div>` : "");
+  const fx = $("#fixlogs"); if (fx) fx.onclick = () => post("/api/setup-logs").then(render);
+  renderAdvice();
+  const snap = S.snapshot;
+  const game = $("#game");
+  renderWallet(st.wallet || {});
+  if (MINI) $("#mini").innerHTML = miniView(snap);
+  if (!snap || !snap.me) { game.classList.add("hidden"); $("#gameinfo").classList.add("hidden"); showHome(true); return; }
+  showHome(snap.over);
+  game.classList.remove("hidden");
+  $("#gameinfo").classList.remove("hidden");
+  const adv = advisedNames();
+  $("#gameinfo").textContent = `${(snap.format || "").replace("FT_", "")} ${(snap.game_type || "").replace("GT_", "")} · turn ${snap.round}${snap.over ? " · " + snap.result : S.status === "interrupted" ? " · interrupted" : snap.current === "me" ? " · your turn" : snap.current === "them" ? " · their turn" : ""}`;
+  $("#them-side").innerHTML = sideEl(snap.them, false);
+  $("#me-side").innerHTML = sideEl(snap.me, true);
+  $("#me-side").classList.toggle("turn", snap.current === "me" && !snap.over);
+  $("#them-side").classList.toggle("turn", snap.current === "them" && !snap.over);
+  $("#game-h").textContent = `Game · turn ${snap.round} · ${snap.over ? (snap.result === "WON" ? "won" : snap.result === "LOST" ? "lost" : "over") : snap.current === "me" ? "your turn" : "their turn"}${snap.first ? ` · you went ${snap.first === "me" ? "first" : "second"}` : ""}`;
+  $("#them-hand").innerHTML = (snap.them.hand || []).filter(c => !c.hidden || c.created_by).map(c => cardEl(c)).join("");
+  const live = snap.current === "me" && !snap.over;
+  $("#them-board").innerHTML = (snap.them.board || []).map(m => minionEl(m, {adv})).join("") + (snap.them.locations || []).map(c => cardEl(c)).join("") || `<span class="dim small">empty board</span>`;
+  $("#me-board").innerHTML = (snap.me.board || []).map(m => minionEl(m, {adv, live})).join("") + (snap.me.locations || []).map(c => cardEl(c, {adv})).join("") || `<span class="dim small">empty board</span>`;
+  $("#me-hand").innerHTML = (snap.me.hand || []).map(c => cardEl(live ? c : {...c, playable: null}, {adv})).join("");
+  const th = (snap.them.hand || []).filter(c => !c.hidden || c.created_by);
+  $("#them-hand").classList.toggle("hidden", !th.length);
+  $("#gameover").innerHTML = snap.over ? `<div class="gameover ${(snap.result || "").toLowerCase()}">${snap.result === "WON" ? "You won" : snap.result === "LOST" ? "You lost" : "Game over"} · turn ${snap.round}
+    <button onclick='post("/api/review",{key:${JSON.stringify(S.key || "")}})'>Review this game</button></div>` : "";
+  const ch = snap.choice;
+  $("#choice-sec").classList.toggle("hidden", !ch);
+  $("#choice").innerHTML = ch ? `<div style="font-size:18px;font-weight:700;margin-bottom:8px">${esc(ch.type === "MULLIGAN" ? "Mulligan: pick the cards to replace" : "Choose" + (ch.source ? " · " + ch.source : ""))}</div><div class="row-cards">${ch.cards.map(c => cardEl(c, {adv})).join("")}</div>` : "";
+  // Quick read
+  const r = S.read || {};
+  const notes = (r.notes || []).map(n => `<div class="${/LETHAL/.test(n) ? "lethal" : /DANGER/.test(n) ? "danger" : ""}">${esc(n)}</div>`).join("");
+  const L = r.lethal || {};
+  $("#read").innerHTML = `<h2>Quick read</h2><div class="notes">${notes || `<div class="muted">Nothing urgent.</div>`}</div>` +
+    (L.need ? `<div class="small dim" style="margin-top:6px">Damage now: board ${L.board}, burn ${L.burn} · need ${L.need}${r.swing ? ` · their board hits for ${r.swing.damage}` : ""}</div>` : "");
+  // Deck tracker
+  const t = S.tracker;
+  $("#tracker").classList.toggle("hidden", !t);
+  if (t) $("#tracker").innerHTML = `<h2>Your deck · ${esc(t.deck || "")} · ${t.in_deck} left</h2><table class="tracker">` +
+    t.cards.map(c => `<tr><td class="num mana">${c.cost}</td><td class="${c.left ? "" : "left0"}" data-cid="${esc(c.card_id || "")}">${esc(c.name)}</td><td class="num">${c.left}/${c.total}</td><td class="num dim">${c.left ? c.chance + "%" : ""}</td></tr>`).join("") + "</table>";
+  const pt = (snap.played || {}).them || [];
+  $("#played").classList.toggle("hidden", !pt.length);
+  $("#played").querySelector("div").innerHTML = pt.map(p => `<div><span class="dim">T${p.turn}</span> <span data-cid="${esc(p.card_id)}">${esc(p.name)}</span></div>`).join("");
+  const h = S.history || [];
+  $("#hist").innerHTML = `<h2>Earlier advice</h2>` + (h.length ? h.slice(0, 12).map(x => `<div class="item"><b>${esc(x.label)}</b> <span class="dim">${x.seconds || ""}s</span><br>${esc(((x.answer || {}).do) || x.error || "")}</div>`).join("") : `<div class="small muted">None yet.</div>`);
+}
+
+// ── mini panel (the pop-out) ──
+function miniSide(who, sd) {
+  if (!sd || !sd.player) return "";
+  const m = sd.mana || {}, max = sd.max_health || 30, h = sd.health ?? 0, pct = Math.max(0, Math.min(100, Math.round(100 * h / max)));
+  return `<div class="mrow">${who} <b>${h}</b>${sd.armor ? ` <span class="sub">+${sd.armor} armor</span>` : ""} <span class="sub">· ${esc(sd.class || "?")} · ${m.available ?? 0}/${m.total ?? 0} mana · hand ${sd.hand_count ?? "?"} · deck ${sd.deck_count ?? "?"}${(sd.secrets || []).length ? ` · ${sd.secrets.length} secret${sd.secrets.length > 1 ? "s" : ""}` : ""}${sd.weapon ? ` · 🗡 ${sd.weapon.attack}/${sd.weapon.health}` : ""}</span></div>
+    <div class="mhp"><i class="${pct <= 33 ? "low" : pct <= 60 ? "mid" : ""}" style="width:${pct}%"></i></div>`;
+}
+function miniBoard(ms) {
+  return (ms || []).map(m => { const f = m.flags || []; return `<span data-cid="${esc(m.card_id || "")}"><b>${m.attack ?? 0}/${m.health ?? 0}</b> ${esc(m.name)}${f.includes("Taunt") ? " 🛡" : ""}${f.includes("Divine Shield") ? " ✦" : ""}</span>`; }).join(" · ") || `<span class="dim">empty</span>`;
+}
+function miniView(snap) {
+  if (!snap || !snap.me || snap.over) {
+    const {e, h} = HOME, last = ((h || {}).games || [])[0];
+    const tr = (e || {}).main_track, qs = ((e || {}).quests || []).filter(q => q.pool === "Daily" || q.pool === "Weekly").slice(0, 3);
+    const res = snap && snap.over ? `<div class="mrow"><b class="${(snap.result || "").toLowerCase()}">${snap.result === "WON" ? "You won" : snap.result === "LOST" ? "You lost" : "Game over"}</b> <span class="sub">· turn ${snap.round}</span></div>` : "";
+    return `<section>${res}<div class="mrow"><b>Between games</b>${tr ? ` <span class="sub">· track level ${tr.level} (${tr.xp}/${tr.xp_needed} XP)</span>` : ""}</div>
+      ${qs.map(q => `<div class="mrow small">${esc(q.description)} <span class="sub">${q.progress}/${q.quota}</span></div>`).join("")}
+      ${last && !res ? `<div class="mrow small">Last game: <span class="${(last.result || "").toLowerCase()}">${esc(last.result || "?")}</span> as ${esc(last.my_class || "?")} vs ${esc(last.opp_class || "?")}</div>` : ""}</section>`;
+  }
+  const r = S.read || {}, adv = advisedNames(), live = snap.current === "me";
+  const notes = (r.notes || []).filter(n => /LETHAL|DANGER/.test(n)).map(n => `<div class="mrow ${/LETHAL/.test(n) ? "lethal" : "danger"}">${esc(n)}</div>`).join("");
+  const hand = (snap.me.hand || []).map(c => cardEl(live ? c : {...c, playable: null}, {adv})).join("");
+  return `<section><div class="mrow"><b>Turn ${snap.round}</b> <span class="sub">· ${live ? "your turn" : "their turn"}</span></div>
+      ${miniSide("You", snap.me)}${miniSide("Opponent", snap.them)}${notes}
+      <div class="mbrd"><div class="mrow"><span class="sub">Their board:</span> ${miniBoard(snap.them.board)}</div><div class="mrow"><span class="sub">Your board:</span> ${miniBoard(snap.me.board)}</div></div></section>
+    ${hand ? `<section><div class="mrow sub">Hand${live ? ' · <span class="ok">green</span> = playable' : ""} · <span style="color:var(--accent)">gold</span> = advised</div><div class="row-cards">${hand}</div></section>` : ""}`;
+}
+
+function renderWallet(w) {
+  const chips = [];
+  if (w.gold != null) chips.push(`<span class="chip" data-go="gold" title="Gold"><span class="coin"></span><b>${w.gold.toLocaleString()}</b></span>`);
+  if (w.dust != null) chips.push(`<span class="chip" data-go="collection" title="Dust"><span class="dustd"></span><b>${w.dust.toLocaleString()}</b></span>`);
+  if (w.level != null) chips.push(`<span class="chip" data-go="gold" title="Rewards track"><span class="lvl">Lv ${w.level}</span><span class="xpbar"><i style="width:${Math.round(100 * (w.xp || 0) / Math.max(1, w.xp_needed || 1))}%"></i></span></span>`);
+  if (w.quests) chips.push(`<span class="chip" data-go="gold" title="Open quests on the rewards track"><b>${w.quests}</b> quests · ${(w.quest_xp || 0).toLocaleString()} XP</span>`);
+  $("#wallet").innerHTML = chips.join("");
+  $("#wallet").querySelectorAll("[data-go]").forEach(c => c.onclick = () => document.querySelector(`[data-tab="${c.dataset.go}"]`).click());
+}
+
+// Between games: a home screen (rewards track, quests, form, a deck you can play now).
+let HOME = {at: 0};
+function showHome(on) {
+  const el = $("#home");
+  el.classList.toggle("hidden", !on);
+  if (!on) return;
+  if (Date.now() - HOME.at > 60000) {
+    HOME.at = Date.now();
+    Promise.all([fetch("/api/economy").then(r => r.json()).catch(() => ({})), fetch("/api/history").then(r => r.json()).catch(() => ({})),
+                 fetch("/api/meta?fmt=Standard").then(r => r.json()).catch(() => ({}))]).then(([e, h, m]) => { HOME = {...HOME, e, h, m}; drawHome(); });
+  }
+  drawHome();
+}
+function drawHome() {
+  const {e, h, m} = HOME, el = $("#home");
+  if (MINI) $("#mini").innerHTML = miniView(S.snapshot);  // home data feeds the pop-out's between-games box
+  if (!e && !h) { el.innerHTML = `<h2>Home</h2><div class="muted">Loading…</div>`; return; }
+  const s = (h || {}).stats || {}, last = ((h || {}).games || [])[0];
+  const tr = (e || {}).main_track;
+  const qs = ((e || {}).quests || []).filter(q => q.pool === "Daily" || q.pool === "Weekly").slice(0, 4);
+  const ready = ((m || {}).archetypes || []).map(g => ({g, d: g.decks.find(r => r.dust === 0)})).filter(x => x.d).sort((a, b) => b.d.win_rate - a.d.win_rate)[0];
+  el.innerHTML = `<h2>Home</h2>
+    <div class="hero-line">${S.status === "over" ? "Ready for the next game." : "No game running. Start a match in Hearthstone and advice appears here."}</div>
+    <div class="homegrid">
+      <div class="card2"><h3>Rewards track</h3>${tr ? `<div class="big">Level ${tr.level}</div><div class="minibar"><i style="width:${Math.round(100 * tr.xp / Math.max(1, tr.xp_needed))}%"></i></div>
+        <div class="small dim">${tr.xp}/${tr.xp_needed} XP · quests worth ${(e.quest_xp_left || 0).toLocaleString()} XP${tr.unclaimed ? ` · <span class="ok">${tr.unclaimed} reward to claim</span>` : ""}</div>` : `<div class="dim small">Start Hearthstone to read it.</div>`}
+        <div style="margin-top:6px"><a class="lnk" data-go="gold">Gold &amp; rewards →</a></div></div>
+      <div class="card2"><h3>Quests</h3>${qs.map(q => `<div class="small">${esc(q.description)} <span class="dim">${q.progress}/${q.quota}</span></div><div class="minibar"><i style="width:${Math.round(100 * q.progress / Math.max(1, q.quota))}%"></i></div>`).join("") || `<div class="dim small">No open quests.</div>`}</div>
+      <div class="card2"><h3>Your form</h3><div class="big priv">${rec(s.overall)}</div><div class="small dim">last 10: <span class="priv">${rec(s.last10)}</span></div>
+        ${last ? `<div class="small" style="margin-top:6px">Last game: <span class="${(last.result || "").toLowerCase()}">${esc(last.result || "?")}</span> as ${esc(last.my_class || "?")} vs ${esc(last.opp_class || "?")}${last.deck_name ? ` <span class="dim">(${esc(last.deck_name)})</span>` : ""}</div>` : ""}
+        <div style="margin-top:6px"><a class="lnk" data-go="history">History →</a></div></div>
+      <div class="card2"><h3>Ready to play</h3>${ready ? `<div style="font-weight:700;font-size:17px">${esc(ready.g.archetype)}</div><div class="small dim">${ready.d.win_rate.toFixed(1)}% win rate · you own every card</div>
+        <div style="margin-top:6px"><a class="lnk" data-go="meta">Meta decks →</a></div>` : `<div class="dim small">Open Meta decks to find decks you can build.</div>`}</div>
+    </div>`;
+  el.querySelectorAll("[data-go]").forEach(c => c.onclick = () => document.querySelector(`[data-tab="${c.dataset.go}"]`).click());
+}
+
+function rec(r) { return r && r.games ? `${r.won}–${r.lost}${r.pct !== null ? ` (${r.pct}%)` : ""}` : "–"; }
+let HIST = null;
+function wl(r) { return r && r.games ? `<b>${r.won}–${r.lost}</b>${r.pct !== null ? ` <span class="dim">${r.pct}%</span>` : ""}` : `<span class="dim">–</span>`; }
+function recTable(rows) {
+  if (!rows || !rows.length) return `<div class="dim small">No games yet.</div>`;
+  return `<table>${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="num">${r.won}–${r.lost}</td><td style="width:70px"><div class="bar"><i style="width:${r.pct ?? 0}%;background:${(r.pct ?? 0) >= 50 ? "linear-gradient(90deg,#4fbf74,#8fdc8a)" : "linear-gradient(90deg,#d94b3d,#ff8a6b)"}"></i></div></td><td class="num dim">${r.pct ?? ""}%</td></tr>`).join("")}</table>`;
+}
+function dailyChart(days) {
+  const mx = Math.max(1, ...days.map(d => d.won + d.lost)), W = 600, H = 90, bw = W / days.length;
+  const bars = days.map((d, i) => { const x = i * bw + 2, hw = (d.won / mx) * (H - 14), hl = (d.lost / mx) * (H - 14);
+    return `<rect x="${x}" y="${H - 12 - hw}" width="${bw - 4}" height="${hw}" rx="2" fill="#5fbf7a"><title>${d.day}: ${d.won}-${d.lost}</title></rect>` +
+           `<rect x="${x}" y="${H - 12 - hw - hl}" width="${bw - 4}" height="${hl}" rx="2" fill="#d9604f"><title>${d.day}: ${d.won}-${d.lost}</title></rect>`; }).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:110px">${bars}<text x="0" y="${H}" fill="#7a6f60" font-size="10">${days[0].day.slice(5)}</text><text x="${W}" y="${H}" fill="#7a6f60" font-size="10" text-anchor="end">today</text></svg><div class="small dim"><span style="color:#5fbf7a">■</span> wins <span style="color:#d9604f">■</span> losses</div>`;
+}
+function calendar(cells) {
+  const weeks = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  const col = n => n === 0 ? "#2a231b" : n < 3 ? "#6b4a1c" : n < 6 ? "#a8701f" : "#f0b54a";
+  return `<svg viewBox="0 0 ${weeks.length * 13} 91" style="width:100%;max-width:${weeks.length * 16}px;height:auto">${weeks.map((w, x) => w.map((c, y) => `<rect x="${x * 13}" y="${y * 13}" width="11" height="11" rx="2" fill="${col(c.games)}"><title>${c.day}: ${c.games} game${c.games === 1 ? "" : "s"}</title></rect>`).join("")).join("")}</svg>`;
+}
+function loadHistory() {
+  fetch("/api/history").then(r => r.json()).then(d => {
+    HIST = d;
+    const t = (v, l) => `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+    const st = d.streak || {};
+    $("#h-tiles").innerHTML = t(wl(d.overall), "overall") + t(wl(d.last10), "last 10") + t(wl(d.ranked), "ranked") + t(wl(d.first), "going first") +
+      t(wl(d.second), "going second") + t(wl(d.today), "today") + (st.count ? t(`<span class="${st.kind === "WON" ? "ok" : "bad"}">${st.count} ${st.kind === "WON" ? "W" : "L"}</span>`, "streak") : "") +
+      (d.avg_minutes ? t(d.avg_minutes + "<span class='dim' style='font-size:14px'> min</span>", "average game") : "");
+    $("#h-insights").innerHTML = (d.insights || []).map(x => `<div style="margin:4px 0">• ${esc(x)}</div>`).join("") || `<span class="dim">Nothing stands out yet.</span>`;
+    $("#h-daily").innerHTML = dailyChart(d.daily || []);
+    $("#h-cal").innerHTML = calendar(d.calendar || []);
+    $("#bydeck").innerHTML = recTable(d.by_deck); $("#byarch").innerHTML = recTable(d.by_archetype); $("#byclass").innerHTML = recTable(d.by_opp_class);
+    $("#byother").innerHTML = recTable(d.by_length) + `<div style="height:8px"></div>` + recTable(d.by_mulligan) + `<div style="height:8px"></div>` + recTable(d.by_mode);
+    const a = d.advice || {};
+    $("#h-adv").innerHTML = a.games ? `You played what the advice named <b>${a.follow_rate}%</b> of the time over ${a.games} game${a.games === 1 ? "" : "s"}.
+      <table style="margin-top:6px"><tr><td>Mostly followed</td><td class="num">${wl(a.followed)}</td></tr><tr><td>Mostly not</td><td class="num">${wl(a.ignored)}</td></tr></table>` :
+      `<span class="dim">Starts with your next game that gets turn advice.</span>`;
+    $("#h-playbook").innerHTML = (d.playbook || []).length ? d.playbook.map(b => `<div style="margin:6px 0"><span class="std" style="margin:0 6px 0 0">${esc(b.verdict || "?")}</span>${esc(b.lesson)} <span class="dim">· ${esc(b.class || "")} vs ${esc(b.vs || "")}</span></div>`).join("") +
+      `<div class="dim" style="margin-top:6px">Lessons from misplays go into every piece of advice.</div>` : `<span class="dim">Review a game (open it below, then Review) and its lesson is saved here. Lessons from misplays are added to future advice.</span>`;
+    drawGames();
+  });
+}
+function drawGames() {
+  const q = ($("#h-q").value || "").toLowerCase(), res = $("#h-res").value;
+  const rows = (HIST.games || []).filter(g => (!res || g.result === res) && (!q || [g.my_class, g.opp_class, g.deck_name, g.opp_archetype, g.opp_name].join(" ").toLowerCase().includes(q)));
+  $("#games").innerHTML = rows.length ? `<table><tr><th>When</th><th>Result</th><th>You</th><th>Opponent</th><th class="num">Turns</th><th class="num">Min</th></tr>` + rows.map(g =>
+    `<tr data-key="${esc(g.key)}" style="cursor:pointer"><td class="dim">${g.started ? new Date(g.started * 1000).toLocaleString([], {month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"}) : ""}</td>
+     <td class="${(g.result || "").toLowerCase()}"><b>${esc(g.result || "?")}</b>${g.conceded === "me" ? ' <span class="dim">conceded</span>' : g.conceded === "them" ? ' <span class="dim">they conceded</span>' : ""}</td>
+     <td>${esc(g.deck_name || g.my_class || "")}${g.first ? ' <span class="dim">1st</span>' : ""}</td><td>${esc(g.opp_archetype || g.opp_class || "")} <span class="dim priv">${esc(g.opp_name || "")}${g.opp_ai ? " AI" : ""}</span></td>
+     <td class="num">${g.turns ?? ""}</td><td class="num dim">${g.duration ? Math.round(g.duration / 60) : ""}</td></tr>`).join("") + "</table>" : `<div class="dim small">No games match.</div>`;
+  $("#games").querySelectorAll("tr[data-key]").forEach(tr => tr.onclick = () => openMatch(tr.dataset.key));
+}
+$("#h-q").oninput = () => HIST && drawGames(); $("#h-res").onchange = () => HIST && drawGames();
+function healthChart(hp) {
+  if (!hp || hp.length < 2) return "";
+  const W = 520, H = 120, n = hp.length, mx = Math.max(30, ...hp.map(h => Math.max(h.me || 0, h.them || 0)));
+  const line = k => hp.map((h, i) => `${(i / (n - 1) * W).toFixed(1)},${(H - 10 - (Math.max(0, h[k] || 0) / mx) * (H - 20)).toFixed(1)}`).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:140px"><polyline fill="none" stroke="#5fb0ff" stroke-width="2.5" points="${line("me")}"/><polyline fill="none" stroke="#ff8a4c" stroke-width="2.5" points="${line("them")}"/></svg>
+    <div class="small dim"><span style="color:#5fb0ff">━</span> you <span style="color:#ff8a4c">━</span> opponent · health + armor at each turn</div>`;
+}
+function openMatch(key) {
+  fetch("/api/match?key=" + encodeURIComponent(key)).then(r => r.json()).then(g => {
+    if (g.error) return;
+    const t = (v, l) => `<div class="tile" style="min-width:110px"><div class="v" style="font-size:20px">${v}</div><div class="l">${l}</div></div>`;
+    const m = g.mulligan || {};
+    const ev = e => `<div class="small" data-cid="${esc(e.card_id || "")}">${e.kind === "attack" ? "⚔ " : e.kind === "hero power" ? "✦ " : ""}${esc(e.name)}${e.target ? ` <span class="dim">→ ${esc(e.target)}</span>` : ""}</div>`;
+    const rv = g.review && g.review.answer ? g.review.answer : null;
+    modal(`<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0">${esc(g.my_class)} vs ${esc(g.opp_archetype || g.opp_class)}</h2><button onclick="$('#modal').innerHTML=''">Close</button></div>
+      <div class="small dim">${g.started ? new Date(g.started * 1000).toLocaleString() : ""} · ${esc((g.format || "").replace("FT_", ""))} ${esc((g.game_type || "").replace("GT_", ""))}${g.deck_name ? " · " + esc(g.deck_name) : ""} · vs <span class="priv">${esc(g.opp_name || "")}</span></div>
+      <div class="tiles" style="margin-top:10px">${t(`<span class="${(g.result || "").toLowerCase()}">${esc(g.result)}</span>`, g.conceded === "me" ? "you conceded" : g.conceded === "them" ? "they conceded" : "result")}${t(g.turns, "turns")}${g.duration ? t(Math.round(g.duration / 60) + " min", "length") : ""}${t(g.first ? "first" : "second", "you went")}</div>
+      <div class="small" style="margin:4px 0 8px">Mulligan: kept <b>${esc((m.kept || []).join(", ") || "nothing")}</b>${(m.offered || []).filter(x => !(m.kept || []).includes(x)).length ? `, replaced ${esc((m.offered || []).filter(x => !(m.kept || []).includes(x)).join(", "))}` : ""}</div>
+      ${healthChart(g.health)}
+      <h2 style="margin-top:12px">Turn by turn</h2>
+      <table><tr><th style="width:50px">Turn</th><th>You</th><th>Opponent</th></tr>${(g.rounds || []).map(r => `<tr><td class="dim">${r.round}</td><td>${r.me.map(ev).join("")}</td><td>${r.them.map(ev).join("")}</td></tr>`).join("") || `<tr><td colspan="3" class="dim">No timeline for this game.</td></tr>`}</table>
+      ${(g.advice || []).length ? `<h2 style="margin-top:12px">Advice</h2>${g.advice.map(a => `<div class="small" style="margin:4px 0"><span class="dim">T${a.turn}</span> ${esc(a.do)} <span class="${a.rate >= .6 ? "ok" : "bad"}">· followed ${Math.round(100 * a.rate)}%</span></div>`).join("")}` : ""}
+      <h2 style="margin-top:12px">Review</h2>
+      ${rv ? ["result", "key", "mistakes", "good", "lesson"].map(k => rv[k] ? `<div class="small" style="margin:5px 0"><b class="dim">${k.toUpperCase()}</b> ${esc(rv[k])}</div>` : "").join("") :
+        `<button class="primary" id="m-review">Review this game with the AI</button> <span class="small dim">The answer appears in the Live tab's Advice box and is saved here.</span>`}`);
+    const b = $("#m-review"); if (b) b.onclick = () => post("/api/review", {key: g.key}).then(() => { b.textContent = "Reviewing… (see Live)"; b.disabled = true; });
+    $("#modal .modal > div").style.width = "min(860px, 94vw)";
+  });
+}
+
+
+// ---------------- Collection ----------------
+const CLASS_LIST = ["DEATHKNIGHT","DEMONHUNTER","DRUID","HUNTER","MAGE","PALADIN","PRIEST","ROGUE","SHAMAN","WARLOCK","WARRIOR"];
+const CLASS_LABEL = {DEATHKNIGHT:"Death Knight",DEMONHUNTER:"Demon Hunter",DRUID:"Druid",HUNTER:"Hunter",MAGE:"Mage",PALADIN:"Paladin",PRIEST:"Priest",ROGUE:"Rogue",SHAMAN:"Shaman",WARLOCK:"Warlock",WARRIOR:"Warrior"};
+let SETNAMES = {};
+function loadCollection() {
+  fetch("/api/collection").then(r => r.json()).then(d => {
+    SETNAMES = d.set_names || SETNAMES;
+    const t = (v, l) => `<div class="tile"><div class="v">${v ?? "?"}</div><div class="l">${l}</div></div>`;
+    $("#coll-tiles").innerHTML = t(d.unique, "different cards") + t(d.copies, "copies") + t(`<span class="priv">${d.dust ?? "?"}</span>`, "dust") +
+      (d.extra_dust ? t(d.extra_dust, "dust from extra copies") : "");
+    const when = d.read_at ? new Date(d.read_at * 1000).toLocaleString() : "never";
+    $("#coll-note").innerHTML = `Read from the running game: ${esc(when)}${d.error ? ` · <span class="bad">${esc(d.error)}</span>` : ""}`;
+    $("#sets").innerHTML = `<div class="small dim" style="margin-bottom:6px">Click a set to see its cards.</div><table><tr><th>Set</th><th>Cards</th><th></th><th class="num">To finish</th></tr>` + d.sets.filter(x => x.cards > 0).map(x =>
+      `<tr data-set="${esc(x.set)}" style="cursor:pointer"><td>${esc(SETNAMES[x.set] || x.set)}${x.standard ? '<span class="std">Std</span>' : ""}</td><td class="num">${x.owned}/${x.cards}</td>
+       <td><div class="bar"><i style="width:${Math.round(100 * x.copies / Math.max(1, x.max))}%"></i></div></td>
+       <td class="num dim">${x.missing_dust ? x.missing_dust.toLocaleString() : ""}</td></tr>`).join("") + "</table>";
+    $("#sets").querySelectorAll("tr[data-set]").forEach(tr => tr.onclick = () => { $("#c-set").value = tr.dataset.set; $("#c-owned").value = "any"; collCards(true); $("#c-grid").scrollIntoView({behavior: "smooth"}); });
+    initCollCards();
+    const pulls = d.pulls || [];
+    if (pulls.length) $("#pulls").innerHTML = pulls.map(p => {
+      const n = p.cards.reduce((a, c) => a + c.count, 0);
+      return `<div class="pull"><div class="dim">${new Date(p.at * 1000).toLocaleString()} · ${n} card${n === 1 ? "" : "s"}</div><div class="grid" style="margin-top:6px">` +
+        p.cards.map(c => `<div class="lc" data-cid="${esc(c.card_id || "")}">${imgs && c.card_id ? `<img loading="lazy" src="/img/${encodeURIComponent(c.card_id)}">` : `<div class="txt">${esc(c.name)}</div>`}
+          <span class="own">${c.count > 1 ? c.count + "× " : ""}${c.kind !== "normal" ? `<span class="g">${esc(c.kind)}</span> ` : ""}${c.was_new ? "new" : ""}</span></div>`).join("") + "</div></div>";
+    }).join("");
+  });
+}
+let collReady = false, collLimit = 120, collTimer = null;
+function initCollCards() {
+  if (collReady) return;
+  collReady = true;
+  $("#c-cls").innerHTML = `<option value="">All classes</option><option value="NEUTRAL">Neutral</option>` + CLASS_LIST.map(c => `<option value="${c}">${CLASS_LABEL[c]}</option>`).join("");
+  fetch("/api/sets").then(r => r.json()).then(d => { $("#c-set").innerHTML = `<option value="">All sets</option>` + d.sets.map(s => `<option value="${s.set}">${esc(s.name)}${s.standard ? " (Std)" : ""}</option>`).join(""); });
+  for (const id of ["c-cls", "c-set", "c-rarity", "c-owned", "c-fmt", "c-sort"]) $("#" + id).onchange = () => collCards(true);
+  $("#c-q").oninput = () => { clearTimeout(collTimer); collTimer = setTimeout(() => collCards(true), 250); };
+  $("#c-more").onclick = () => { collLimit += 120; collCards(false); };
+  collCards(true);
+}
+function collCards(reset) {
+  if (reset) collLimit = 120;
+  const q = new URLSearchParams({q: $("#c-q").value, cls: $("#c-cls").value, set: $("#c-set").value, rarity: $("#c-rarity").value,
+    owned: $("#c-owned").value, fmt: $("#c-fmt").value, sort: $("#c-sort").value, printings: $("#c-set").value ? "all" : "", limit: collLimit, cls_only: $("#c-cls").value ? "1" : ""});
+  fetch("/api/search?" + q).then(r => r.json()).then(d => {
+    $("#c-count").textContent = `${d.total} card${d.total === 1 ? "" : "s"}${d.limited ? `, showing ${d.count}` : ""}`;
+    $("#c-more").classList.toggle("hidden", !d.limited);
+    $("#c-grid").innerHTML = d.cards.map(c => {
+      const fin = Object.entries(c.finishes || {}).map(([k, v]) => `${v} ${k}`).join(", ");
+      return `<div class="lc${c.owned ? "" : " unowned"}" data-cid="${esc(c.card_id)}" title="${esc(c.name)} · ${esc(c.set_name)}${fin ? " · " + esc(fin) : ""}">
+        ${imgs ? `<img loading="lazy" src="/img/${encodeURIComponent(c.card_id)}" alt="${esc(c.name)}">` : `<div class="txt"><b><span class="mana">${c.cost}</span> ${esc(c.name)}</b><br><span class="dim">${esc(c.text)}</span></div>`}
+        <span class="own">${c.owned ? "×" + c.owned : "not owned"}${fin ? ` <span class="g">★</span>` : ""}</span></div>`;
+    }).join("") || `<div class="dim small">No cards match.</div>`;
+  });
+}
+$("#coll-refresh").onclick = () => { $("#coll-refresh").textContent = "Reading…"; post("/api/collection/refresh").then(r => { $("#coll-refresh").textContent = "Read collection now"; if (!r.ok) alert(r.error); loadCollection(); }); };
+
+
+// ---------------- Meta decks ----------------
+let META = null, metaReady = false;
+function loadMeta(force) {
+  if (!metaReady) {
+    metaReady = true;
+    $("#m-cls").innerHTML = `<option value="">All classes</option>` + CLASS_LIST.map(c => `<option value="${c}">${CLASS_LABEL[c]}</option>`).join("");
+    for (const id of ["m-cls", "m-sort", "m-dust"]) $("#" + id).onchange = renderMeta;
+    $("#m-fmt").onchange = () => loadMeta();
+    $("#m-refresh").onclick = () => { $("#m-refresh").textContent = "Refreshing…"; post("/api/meta/refresh", {fmt: $("#m-fmt").value}).then(r => { $("#m-refresh").textContent = "Refresh"; if (!r.ok) alert(r.error); loadMeta(); }); };
+  }
+  $("#m-note").textContent = "Loading…";
+  fetch("/api/meta?fmt=" + $("#m-fmt").value).then(r => r.json()).then(d => { META = d; renderMeta(); openFromUrl("meta", "#m-table tr[data-id]"); });
+}
+function renderMeta() {
+  const d = META || {};
+  if (d.error && !(d.archetypes || []).length) { $("#m-note").innerHTML = `<span class="bad">${esc(d.error)}</span>`; $("#m-table").innerHTML = ""; return; }
+  const cls = $("#m-cls").value, sort = $("#m-sort").value, dl = $("#m-dust").value;
+  let rows = (d.archetypes || []).filter(g => !cls || g.cls === cls);
+  const pick = g => { // the deck of this archetype to show, given the cost filter
+    let ds = g.decks;
+    if (dl === "0") ds = ds.filter(r => r.dust === 0);
+    else if (dl === "mine") ds = ds.filter(r => r.craftable);
+    else if (dl) ds = ds.filter(r => r.dust <= +dl);
+    return ds[0];
+  };
+  rows = rows.map(g => ({...g, show: pick(g)})).filter(g => g.show);
+  const key = {score: g => -g.show.score, wr: g => -(g.field_win_rate ?? g.show.win_rate), share: g => -g.share, dust: g => g.show.dust}[sort];
+  rows.sort((a, b) => key(a) - key(b));
+  $("#m-note").innerHTML = `${rows.length} archetypes · ${esc(d.source || "")} · data from ${d.as_of ? new Date(d.as_of).toLocaleString() : "?"} · you have <span class="priv">${d.dust ?? "?"}</span> dust`;
+  $("#m-table").innerHTML = `<tr><th>Deck</th><th>Class</th><th class="num" title="The archetype's win rate against the current field (its matchups weighted by how often each opponent is played). Best measure of strength.">Vs field</th><th class="num" title="This list's own win rate">This list</th><th class="num">Played</th><th class="num">You own</th><th class="num">Dust to build</th></tr>` +
+    rows.map(g => { const r = g.show; return `<tr data-id="${esc(r.id)}" style="cursor:pointer">
+      <td><b>${esc(g.archetype)}</b>${g.decks.length > 1 ? ` <span class="dim small">${g.decks.length} lists</span>` : ""}</td><td>${esc(CLASS_LABEL[g.cls] || g.cls)}</td>
+      <td class="num ${g.field_win_rate >= 52 ? "ok" : g.field_win_rate != null && g.field_win_rate < 48 ? "bad" : ""}"><b>${g.field_win_rate != null ? g.field_win_rate.toFixed(1) + "%" : "–"}</b></td>
+      <td class="num dim">${r.win_rate.toFixed(1)}%</td><td class="num dim">${g.share}% · ${r.games.toLocaleString()} g</td>
+      <td class="num">${r.owned_pct}%</td><td class="num ${r.dust === 0 ? "ok" : r.craftable ? "" : "dim"}">${r.dust === 0 ? "ready ✓" : r.dust.toLocaleString()}</td></tr>`; }).join("");
+  $("#m-table").querySelectorAll("tr[data-id]").forEach(tr => tr.onclick = () => metaDeck(tr.dataset.id));
+}
+function metaDeck(id) {
+  fetch(`/api/meta/deck?fmt=${$("#m-fmt").value}&id=${encodeURIComponent(id)}`).then(r => r.json()).then(d => {
+    if (d.error) return;
+    const a = d.analysis;
+    $("#m-deck").innerHTML = `<h2>${esc(d.name)} · ${esc(CLASS_LABEL[d.cls] || d.cls)}</h2>
+      <div class="small">${d.win_rate.toFixed(1)}% win rate over ${d.games.toLocaleString()} games · you own ${d.owned_pct}% · ${d.dust ? `<span class="bad">${d.dust.toLocaleString()} dust to finish</span>` : `<span class="ok">you can build it now</span>`}</div>
+      ${(() => { const g = (META.archetypes || []).find(x => x.archetype === d.name); return g && g.field_win_rate != null ? `<div class="small" style="margin-top:6px">Archetype: <b>${g.field_win_rate.toFixed(1)}%</b> vs the field · best vs ${g.best_matchups.map(m => `${esc(m.vs)} <span class="ok">${m.win_rate.toFixed(0)}%</span>`).join(", ")} · worst vs ${g.worst_matchups.map(m => `${esc(m.vs)} <span class="bad">${m.win_rate.toFixed(0)}%</span>`).join(", ")}</div>` : ""; })()}
+      <div class="filters" style="margin-top:8px"><button class="primary" id="m-open">Open in deck builder</button><button id="m-copy">Copy code</button></div>
+      <div class="curve">${a.curve.map(n => `<div style="height:${Math.round(100 * n / Math.max(1, ...a.curve))}%"><span>${n || ""}</span></div>`).join("")}</div>
+      <div class="curvelbl"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7+</span></div>
+      <div style="margin-top:8px">${a.cards.map(c => `<div class="deckrow ${c.rarity}${c.owned < c.count ? " missing" : ""}" data-cid="${esc(c.card_id)}"><span class="c">${c.cost}</span><span class="n">${esc(c.name)}</span><span class="x">${c.count > 1 ? "×" + c.count : ""}${c.owned < c.count ? ` (have ${c.owned})` : ""}</span></div>`).join("")}</div>
+      ${d.missing.length ? `<h2 style="margin-top:10px">To craft</h2>${d.missing.map(m => `<div class="small" data-cid="${esc(m.card_id || "")}">${m.missing}× ${esc(m.name)} <span class="dim">${esc(m.rarity)} · ${m.dust}</span></div>`).join("")}` : ""}`;
+    $("#m-copy").onclick = () => navigator.clipboard.writeText(`### ${d.name}\n${d.code}`).then(() => flash("#m-copy", "Copied!"), () => prompt("Deck code:", d.code));
+    $("#m-open").onclick = () => { DECK = {id: null, name: d.name, cls: d.cls, fmt: d.fmt, cards: d.cards}; document.querySelector('[data-tab="builder"]').click(); };
+  });
+}
+
+
+// ---------------- Gold & rewards ----------------
+let goldReady = false;
+function fmtDur(sec) { if (sec == null) return "?"; const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : h ? `${h}h ${m}m` : `${m}m`; }
+function spark(pts, key, color) {
+  const v = pts.map(p => p[key]).filter(x => x != null);
+  if (v.length < 2) return "";
+  const mn = Math.min(...v), mx = Math.max(...v), r = mx - mn || 1;
+  const xy = v.map((y, i) => `${(i / (v.length - 1) * 300).toFixed(1)},${(56 - (y - mn) / r * 52).toFixed(1)}`).join(" ");
+  return `<svg class="spark" viewBox="0 0 300 60" preserveAspectRatio="none"><polyline fill="none" stroke="${color}" stroke-width="2" points="${xy}"/></svg>`;
+}
+function loadGold() {
+  if (!goldReady) {
+    goldReady = true;
+    $("#g-refresh").onclick = () => { $("#g-refresh").textContent = "Reading…"; post("/api/economy/refresh").then(r => { $("#g-refresh").textContent = "Read now"; if (!r.ok) alert(r.error); loadGold(); }); };
+    $("#g-plan").onclick = () => post("/api/economy/plan").then(r => { reportKey = r.key; renderGoldReport(); });
+  }
+  fetch("/api/economy").then(r => r.json()).then(v => {
+    const t = (val, l) => `<div class="tile"><div class="v">${val ?? "?"}</div><div class="l">${l}</div></div>`;
+    const unopened = (v.packs || []).reduce((a, p) => a + p.count, 0);
+    $("#g-tiles").innerHTML = t(`<span class="priv">${v.gold ?? "?"}</span>`, "gold") + t(`<span class="priv">${v.packs_affordable ?? "?"}</span>`, "packs you can buy (100 each)") + t(unopened, "unopened packs") + t(`<span class="priv">${v.dust ?? "?"}</span>`, "dust") + (v.bg_tokens ? t(v.bg_tokens, "Battlegrounds tokens") : "");
+    $("#g-note").innerHTML = (v.read_at ? `Read from the running game: ${new Date(v.read_at * 1000).toLocaleString()}` : "Not read yet: start Hearthstone") +
+      (v.error ? ` · <span class="bad">${esc(v.error)}</span>` : "") + (v.packs_opened ? ` · ${v.packs_opened} packs opened on this account` : "") +
+      (unopened ? `<br>Unopened: ${v.packs.map(p => `${p.count} ${esc(p.name)}`).join(", ")}` : "");
+    const tr = v.main_track;
+    $("#g-track").innerHTML = `<h2>Rewards track</h2>` + (tr ? `<div class="track"><div style="display:flex;gap:16px;align-items:center">
+      <div class="lvl">${tr.level}</div><div style="flex:1"><b>${esc(tr.name)}</b>${tr.paid ? ' <span class="std">Tavern Pass</span>' : ""}
+      <div class="bar" style="margin:6px 0"><i style="width:${Math.round(100 * tr.xp / Math.max(1, tr.xp_needed))}%"></i></div>
+      <div class="small dim">${tr.xp} / ${tr.xp_needed} XP to level ${tr.level + 1}${tr.unclaimed ? ` · <span class="ok">${tr.unclaimed} reward${tr.unclaimed > 1 ? "s" : ""} to claim in game</span>` : ""}</div></div></div>
+      <div class="small" style="margin-top:8px">Your open quests are worth <b>${v.quest_xp_left.toLocaleString()} XP</b> on this track.</div>
+      ${(v.tracks || []).filter(x => x.type !== 1).map(x => `<div class="small dim" style="margin-top:4px">${esc(x.kind)}: ${esc(x.name)} · level ${x.level} · ${x.xp}/${x.xp_needed} XP</div>`).join("")}</div>` : `<div class="muted small">Start Hearthstone to read it.</div>`);
+    $("#g-timers").innerHTML = (v.next_daily_in != null ? `New daily quest in ${fmtDur(v.next_daily_in)}` : "") + (v.rerolls != null ? ` · ${v.rerolls} reroll${v.rerolls === 1 ? "" : "s"} left today` : "") + (v.next_weekly_in != null ? ` · weekly quests reset in ${fmtDur(v.next_weekly_in)}` : "");
+    const order = {"Daily": 0, "Weekly": 1, "Event": 2, "Other": 3};
+    const qs = (v.quests || []).slice().sort((a, b) => (order[a.pool] ?? 4) - (order[b.pool] ?? 4));
+    $("#g-quests").innerHTML = qs.map(q => `<div class="quest"><div class="top"><span class="pool">${esc(q.pool)}</span><span class="d">${esc(q.description)}${q.name ? ` <span class="dim">· ${esc(q.name)}</span>` : ""}</span>
+      <span class="xp">${q.progress}/${q.quota}${q.xp ? ` · ${q.xp} XP` : ""}</span></div>
+      <div class="bar"><i style="width:${Math.round(100 * q.progress / Math.max(1, q.quota))}%"></i></div>${q.tip ? `<div class="tip">${esc(q.tip)}</div>` : ""}</div>`).join("") || `<div class="muted small">No open quests.</div>`;
+    $("#g-packs").innerHTML = (v.pack_advice || []).length ? `<div class="dim" style="margin-bottom:6px">Missing dust by set across the meta decks that suit you. Packs of the top set help most (<span class="priv">${v.gold} gold = ${v.packs_affordable} pack${v.packs_affordable === 1 ? "" : "s"}</span>).</div>` +
+      v.pack_advice.map(p => `<div style="margin:6px 0"><b>${esc(p.name)}</b> <span class="dim">· ${p.missing_dust.toLocaleString()} dust missing</span><div class="dim">${p.decks.slice(0, 4).map(esc).join(", ")}</div></div>`).join("") : "Open the Meta decks tab once so HearthAI can compare packs.";
+    const h = v.history || [];
+    if (h.length > 1) $("#g-hist").innerHTML = `<div>Gold</div>${spark(h, "gold", "#f0b54a")}<div>Dust</div>${spark(h, "dust", "#9fd0ff")}`;
+    if (v.report && v.report.status) { REPORTS.economy = v.report; if (!reportKey || reportKey === "economy") { reportKey = "economy"; renderGoldReport(); } }
+  });
+}
+function renderGoldReport() {
+  const r = REPORTS.economy, el = $("#g-report");
+  if (!r) { el.innerHTML = ""; return; }
+  if (r.status === "queued" || r.status === "thinking") { el.innerHTML = `<div class="thinking">Thinking…</div>`; return; }
+  if (r.status === "error") { el.innerHTML = `<div class="bad">${esc(r.error)}</div>`; return; }
+  const a = r.answer || {};
+  const val = v => v.includes(" | ") ? `<ol style="margin:4px 0 0;padding-left:1.3em">${v.split(" | ").map(x => `<li>${esc(x.replace(/^\d+\)\s*/, ""))}</li>`).join("")}</ol>` : esc(v);
+  el.innerHTML = `<div class="small dim">${esc(r.at || "")} · ${r.seconds || ""}s</div>` +
+    (a.do ? `<div style="font-size:17px;font-weight:700;margin:6px 0 8px;line-height:1.3">${esc(a.do)}</div>` : "") +
+    ["why", "quests", "gold", "next", "watch"].map(k => { const v = a[k] || r[k]; return v ? `<div class="row small" style="margin:8px 0"><b class="dim" style="letter-spacing:.06em">${k.toUpperCase()}</b> ${val(v)}</div>` : ""; }).join("");
+}
+
+
+// ---------------- Settings ----------------
+let SET = null;
+const LABELS = {
+  "auto": ["Auto advice", "Ask the AI by itself at each decision. Off: only when you press Ask now."],
+  "mode": ["Advice style", "Learning adds a short lesson to each answer; Expert keeps it to the point."],
+  "triggers.mulligan": ["Advise the mulligan", ""], "triggers.turn": ["Advise each turn", "A plan at the start of your turn."],
+  "triggers.choice": ["Advise Discover and other choices", ""],
+  "replans_per_turn": ["New plans per turn", "When you draw or Discover mid-turn, how many times to re-plan (0 = never)."],
+  "auto_review": ["Review every game", "An AI review after each game (costs one AI call per game)."],
+  "provider": ["AI provider", "Uses the CLI you're signed in to; no API key."],
+  "codex.model": ["Codex model", "Empty = Codex's default."], "codex.effort": ["Codex effort", "Low is fast enough for live turns."],
+  "claude.model": ["Claude model", "sonnet, opus or haiku."], "claude.effort": ["Claude effort", ""],
+  "agy.model": ["Antigravity model", "Empty = gemini-3.8-flash-low."],
+  "hard_effort": ["Effort for hard spots", "Used when lethal is possible or their board threatens lethal."],
+  "build_effort": ["Effort for deck builds and plans", "No turn timer, so it can think longer."],
+  "timeout": ["AI timeout (seconds)", ""],
+  "poll_minutes": ["Re-read collection and wallet every (minutes)", "Only while Hearthstone runs."],
+  "meta_min_games": ["Hide meta lists with fewer games than", "Small samples have noisy win rates."],
+  "port": ["Panel port", "Takes effect after HearthAI restarts."],
+  "overlay.mode": ["Pop out opens", "Overlay: stays on top of everything, fullscreen Hearthstone included (◀ ▶ on its bar change screens). Window: a normal window you drag anywhere, but fullscreen Hearthstone covers it."],
+  "overlay.output": ["Pop out screen", "Screen it first opens on, e.g. DP-2. After that it remembers where you put it."],
+};
+const MODE_NAMES = {learn: "Learning (explains)", normal: "Normal", quiet: "Expert (short)"};
+const ENUM_NAMES = {overlay: "an overlay on top of the game", window: "a normal window", codex: "Codex (ChatGPT)", claude: "Claude", agy: "Antigravity (Gemini)", none: "No AI (dry run)", low: "low", medium: "medium", high: "high"};
+function setRow(key) {
+  const [kind, allowed] = SET.schema[key], v = SET.values[key], [label, help] = LABELS[key] || [key, ""];
+  let input;
+  if (kind === "bool") input = `<input type="checkbox" data-k="${key}" ${v ? "checked" : ""}>`;
+  else if (kind === "enum") input = `<select data-k="${key}">${allowed.map(a => `<option value="${a}" ${a === v ? "selected" : ""}>${esc(key === "mode" ? MODE_NAMES[a] : ENUM_NAMES[a] || a)}</option>`).join("")}</select>`;
+  else if (kind === "int") input = `<input type="number" data-k="${key}" min="${allowed[0]}" max="${allowed[1]}" value="${v ?? ""}">`;
+  else input = `<input type="text" data-k="${key}" value="${esc(v ?? "")}" placeholder="default">`;
+  return `<div class="set-row"><label class="k">${esc(label)}</label>${input}<span class="saved" data-ok="${key}">Saved</span>${help ? `<div class="help">${esc(help)}</div>` : ""}</div>`;
+}
+function bindRows(root) {
+  root.querySelectorAll("[data-k]").forEach(el => el.onchange = () => {
+    const k = el.dataset.k, kind = SET.schema[k][0];
+    const value = kind === "bool" ? el.checked : kind === "int" ? +el.value : el.value;
+    post("/api/settings", {key: k, value}).then(r => {
+      if (!r.ok) { alert(r.error); loadSettings(); return; }
+      SET.values[k] = value;
+      const ok = root.querySelector(`[data-ok="${k}"]`); if (ok) { ok.textContent = r.restart ? "Saved: restart HearthAI" : "Saved"; ok.classList.add("on"); setTimeout(() => ok.classList.remove("on"), 1800); }
+    });
+  });
+}
+function loadSettings() {
+  fetch("/api/settings").then(r => r.json()).then(d => {
+    SET = d;
+    $("#s-advice").innerHTML = ["auto", "mode", "triggers.mulligan", "triggers.turn", "triggers.choice", "replans_per_turn", "auto_review"].map(setRow).join("");
+    $("#s-ai").innerHTML = ["provider", "codex.model", "codex.effort", "claude.model", "claude.effort", "agy.model", "hard_effort", "build_effort", "timeout"].map(setRow).join("") +
+      `<div class="set-row"><button id="s-test">Test the AI</button><span id="s-test-r" class="small"></span></div>`;
+    $("#s-panel").innerHTML = ["overlay.mode", "overlay.output", "poll_minutes", "meta_min_games", "port"].map(setRow).join("") +
+      `<div class="set-row"><label class="k">Card pictures</label><input type="checkbox" id="s-imgs" ${imgs ? "checked" : ""}><div class="help">Saved in this browser only.</div></div>`;
+    for (const id of ["#s-advice", "#s-ai", "#s-panel"]) bindRows($(id));
+    $("#s-imgs").onchange = e => { $("#imgs").checked = e.target.checked; $("#imgs").onchange({target: e.target}); };
+    $("#s-test").onclick = () => { $("#s-test-r").textContent = "Asking…"; post("/api/settings/action", {name: "test_ai"}).then(r => $("#s-test-r").innerHTML = r.ok ? `<span class="ok">Works: ${esc(r.provider)} answered "${esc(r.answer)}" in ${r.seconds}s</span>` : `<span class="bad">${esc(r.provider)}: ${esc(r.error)}</span>`); };
+    $("#s-notes").value = d.notes || ""; $("#s-notes").placeholder = d.notes_example || "";
+    $("#s-notes-save").onclick = () => post("/api/settings/notes", {text: $("#s-notes").value}).then(r => { if (!r.ok) return alert(r.error); $("#s-notes-ok").classList.add("on"); setTimeout(() => $("#s-notes-ok").classList.remove("on"), 1800); });
+    const std = new Set(d.values.standard_sets || []);
+    $("#s-sets").innerHTML = d.sets.map(x => `<label><input type="checkbox" value="${esc(x.set)}" ${std.has(x.set) ? "checked" : ""}> ${esc(x.name)}</label>`).join("");
+    const saveSets = val => post("/api/settings", {key: "standard_sets", value: val}).then(r => { if (r.ok) { $("#s-sets-ok").classList.add("on"); setTimeout(() => $("#s-sets-ok").classList.remove("on"), 1800); } });
+    $("#s-sets").querySelectorAll("input").forEach(el => el.onchange = () => saveSets([...$("#s-sets").querySelectorAll("input:checked")].map(x => x.value)));
+    $("#s-sets-reset").onclick = () => saveSets(null).then(loadSettings);
+    const st = d.status || {}, when = t => t ? new Date(t * 1000).toLocaleString() : "never";
+    const act = (name, label, arg) => `<button data-act="${name}" data-arg="${arg || ""}">${label}</button>`;
+    $("#s-data").innerHTML = `<div class="kv" style="margin-bottom:10px">
+      <div>Hearthstone</div><div class="${st.hs_running ? "ok" : ""}">${st.hs_running ? "running" : "not running"}</div>
+      <div>Game logging</div><div class="${st.log_config_ok === false ? "bad" : "ok"}">${st.log_config_ok === false ? "off" : "on"}</div>
+      <div>Card data</div><div>${d.card_db.cards.toLocaleString()} cards · ${when(d.card_db.updated)}</div>
+      <div>Meta decks</div><div>Standard ${when(d.meta_fetched.Standard)}<br>Wild ${when(d.meta_fetched.Wild)}</div>
+      <div>Collection</div><div>${st.collection || 0} cards · ${when(st.collection_at)}</div>
+      <div>Dust</div><div class="priv">${st.dust ?? "?"}</div></div>
+      <div class="filters">${act("logs", "Turn on game logging")}${act("card_db", "Update card data")}${act("meta", "Refresh Standard meta", "Standard")}${act("meta", "Refresh Wild meta", "Wild")}${act("collection", "Read collection")}${act("account", "Read gold & quests")}</div>
+      <div id="s-act-r" class="small"></div>`;
+    $("#s-data").querySelectorAll("[data-act]").forEach(b => b.onclick = () => { const o = b.textContent; b.textContent = "Working…";
+      post("/api/settings/action", {name: b.dataset.act, arg: b.dataset.arg || null}).then(r => { b.textContent = o;
+        $("#s-act-r").innerHTML = r.ok ? `<span class="ok">${esc(o)}: done${r.changed ? " (restart Hearthstone)" : ""}${r.archetypes ? ` · ${r.archetypes} archetypes` : ""}${r.cards ? ` · ${r.cards} cards` : ""}${r.new && r.new.length ? ` · ${r.new.length} new cards` : ""}</span>` : `<span class="bad">${esc(o)}: ${esc(r.error)}</span>`;
+        setTimeout(loadSettings, 1500); }); });
+    const P = d.paths, names = {game: "Hearthstone", logs: "Current logs", log_config: "log.config", database: "History database", cache: "Cache", advice_log: "Advice log", notes: "Player notes", config: "Settings file"};
+    const short = x => (x || "").replace(d.home, "~").replace(/\/steamapps\/compatdata\/\d+\/pfx\/drive_c\//, "/…/drive_c/");
+    $("#s-paths").innerHTML = Object.entries(names).map(([k, n]) => `<div>${n}</div><div title="${esc(P[k])}">${esc(short(P[k]) || "–")}</div>`).join("");
+  });
+}
+
+// ---------------- Deck builder ----------------
+let DECK = {id: null, name: "", cls: "MAGE", fmt: "Standard", cards: {}};
+let LIBC = {};   // dbf -> card entry, for every card seen in a search or deck
+let builderReady = false, costF = null, searchTimer = null;
+function initBuilder() {
+  if (!builderReady) {
+    builderReady = true;
+    $("#f-cls").innerHTML = `<option value="">All classes</option>` + CLASS_LIST.map(c => `<option value="${c}">${CLASS_LABEL[c]}</option>`).join("");
+    $("#d-cls").innerHTML = CLASS_LIST.map(c => `<option value="${c}">${CLASS_LABEL[c]}</option>`).join("");
+    $("#f-cost").innerHTML = [0,1,2,3,4,5,6,7].map(c => `<button data-c="${c}">${c === 7 ? "7+" : c}</button>`).join("");
+    $("#f-cost").querySelectorAll("button").forEach(b => b.onclick = () => { costF = costF === b.dataset.c ? null : b.dataset.c; $("#f-cost").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.c === costF)); search(); });
+    fetch("/api/sets").then(r => r.json()).then(d => { $("#f-set").innerHTML = `<option value="">Any set</option>` + d.sets.map(s => `<option value="${s.set}">${esc(s.name)}${s.standard ? " (Std)" : ""}</option>`).join(""); });
+    for (const id of ["f-cls", "f-fmt", "f-type", "f-rarity", "f-set", "f-owned"]) $("#" + id).onchange = search;
+    $("#f-q").oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(search, 250); };
+    $("#d-cls").onchange = e => { DECK.cls = e.target.value; $("#f-cls").value = DECK.cls; search(); analyze(); };
+    $("#d-fmt").onchange = e => { DECK.fmt = e.target.value; $("#f-fmt").value = DECK.fmt; search(); analyze(); };
+    $("#d-name").oninput = e => DECK.name = e.target.value;
+    $("#d-new").onclick = () => { DECK = {id: null, name: "", cls: $("#d-cls").value, fmt: $("#d-fmt").value, cards: {}}; showDeck(); };
+    $("#d-save").onclick = () => post("/api/build/save", DECK).then(r => { if (r.ok) { DECK.id = r.id; loadSaved(); } });
+    $("#d-del").onclick = () => { if (DECK.id && confirm("Delete this deck?")) post("/api/build/delete", {id: DECK.id}).then(() => { $("#d-new").click(); loadSaved(); }); };
+    $("#d-copy").onclick = () => post("/api/build/export", DECK).then(r => { const txt = `### ${DECK.name || "HearthAI deck"}\n${r.code}`; navigator.clipboard.writeText(txt).then(() => flash("#d-copy", "Copied!"), () => prompt("Deck code:", r.code)); });
+    $("#d-import").onclick = importDialog;
+    $("#d-aibuild").onclick = aiBuildDialog;
+    $("#d-review").onclick = () => { if (!Object.keys(DECK.cards).length) return; post("/api/build/review", DECK).then(r => { reportKey = r.key; renderReport(); }); };
+    $("#f-cls").value = DECK.cls;
+    loadSaved();
+  }
+  search(); showDeck();
+}
+function flash(sel, txt) { const b = $(sel), o = b.textContent; b.textContent = txt; setTimeout(() => b.textContent = o, 1200); }
+function search() {
+  const q = new URLSearchParams({q: $("#f-q").value, cls: $("#f-cls").value, fmt: $("#f-fmt").value, type: $("#f-type").value,
+    rarity: $("#f-rarity").value, set: $("#f-set").value, owned: $("#f-owned").value, limit: 240});
+  if (costF !== null) q.set("cost", costF);
+  fetch("/api/search?" + q).then(r => r.json()).then(d => {
+    d.cards.forEach(c => LIBC[c.dbf] = c);
+    $("#lib-count").textContent = `${d.count}${d.limited ? "+" : ""} cards · click a card to add it, click it in the deck to remove`;
+    $("#lib").innerHTML = d.cards.map(c => {
+      const inDeck = DECK.cards[c.dbf] || 0;
+      return `<div class="lc${c.owned ? "" : " unowned"}" data-dbf="${c.dbf}" data-cid="${esc(c.card_id)}" title="${esc(c.name)}: ${esc(c.text)}">
+        ${imgs ? `<img loading="lazy" src="/img/${encodeURIComponent(c.card_id)}" alt="${esc(c.name)}">` : `<div class="txt"><b><span class="mana">${c.cost}</span> ${esc(c.name)}</b><br>${c.attack != null ? `${c.attack}/${c.health}<br>` : ""}<span class="dim">${esc(c.text)}</span></div>`}
+        <span class="own">${c.owned ? `have ${Math.min(c.owned, 9)}` : "not owned"}${inDeck ? ` · in deck ${inDeck}` : ""}</span></div>`;
+    }).join("");
+    $("#lib").querySelectorAll(".lc").forEach(el => el.onclick = () => addCard(+el.dataset.dbf, 1));
+  });
+}
+function addCard(dbf, n) {
+  const c = LIBC[dbf];
+  const cur = DECK.cards[dbf] || 0;
+  const next = Math.max(0, cur + n);
+  if (c && next > c.max) return;
+  if (next) DECK.cards[dbf] = next; else delete DECK.cards[dbf];
+  if (c && c.classes && !c.classes.includes("NEUTRAL") && c.classes.length === 1 && Object.keys(DECK.cards).length === 1 && n > 0) {
+    DECK.cls = c.classes[0]; $("#d-cls").value = DECK.cls;
+  }
+  analyze();
+}
+let anaTimer = null;
+function analyze() { clearTimeout(anaTimer); anaTimer = setTimeout(() => post("/api/build/analyze", DECK).then(showAnalysis), 80); }
+function showDeck() {
+  $("#d-name").value = DECK.name || ""; $("#d-cls").value = DECK.cls; $("#d-fmt").value = DECK.fmt;
+  if ($("#f-cls").value !== DECK.cls) { $("#f-cls").value = DECK.cls; search(); }  // search the loaded deck's class
+  analyze();
+}
+function showAnalysis(a) {
+  a.cards.forEach(c => LIBC[c.dbf] = c);
+  const mx = Math.max(1, ...a.curve);
+  $("#d-curve").innerHTML = a.curve.map(n => `<div style="height:${Math.round(100 * n / mx)}%"><span>${n || ""}</span></div>`).join("");
+  $("#d-summary").innerHTML = `<b>${a.size}/${a.target}</b> cards` + (a.dust ? ` · <span class="bad">missing cards: ${a.dust.toLocaleString()} dust</span>${a.have_dust != null ? ` (you have <span class="priv">${a.have_dust}</span>)` : ""}` : a.size ? ` · <span class="ok">you own every card</span>` : "") +
+    (a.issues.length && a.size ? `<div class="bad" style="margin-top:4px">${a.issues.slice(0, 6).map(esc).join("<br>")}</div>` : "");
+  $("#d-list").innerHTML = a.cards.map(c => `<div class="deckrow ${c.rarity}${c.owned < c.count ? " missing" : ""}" data-dbf="${c.dbf}" data-cid="${esc(c.card_id)}">
+    <span class="c">${c.cost}</span><span class="n">${esc(c.name)}</span><span class="x">${c.count > 1 ? "×" + c.count : ""}${c.owned < c.count ? ` (have ${c.owned})` : ""}</span></div>`).join("") || `<div class="dim small">Empty. Pick a class, then click cards on the left, or let the AI build one.</div>`;
+  $("#d-list").querySelectorAll(".deckrow").forEach(el => el.onclick = () => addCard(+el.dataset.dbf, -1));
+  $("#lib").querySelectorAll(".lc").forEach(el => { const n = DECK.cards[el.dataset.dbf] || 0; const o = el.querySelector(".own"); const c = LIBC[el.dataset.dbf]; if (o && c) o.textContent = (c.owned ? `have ${Math.min(c.owned, 9)}` : "not owned") + (n ? ` · in deck ${n}` : ""); });
+}
+function loadSaved() {
+  Promise.all([fetch("/api/builds").then(r => r.json()), fetch("/api/history").then(r => r.json())]).then(([b, h]) => {
+    const mine = (b.builds || []).map(d => `<div class="deckrow" data-id="${d.id}"><span class="n">${esc(d.name)}</span><span class="x">${esc(CLASS_LABEL[d.cls] || d.cls)} · ${d.size}</span></div>`).join("");
+    const game = (h.decks || []).map(d => `<div class="deckrow" data-code="${esc(d.code)}" data-name="${esc(d.name)}"><span class="n">${esc(d.name || "(unnamed)")}</span><span class="x">in game</span></div>`).join("");
+    $("#d-saved").innerHTML = (mine ? `<div class="dim">Built here</div>${mine}` : "") + (game ? `<div class="dim" style="margin-top:8px">Your decks in Hearthstone</div>${game}` : "") || "No decks yet.";
+    $("#d-saved").querySelectorAll("[data-id]").forEach(el => el.onclick = () => fetch("/api/build?id=" + el.dataset.id).then(r => r.json()).then(d => { DECK = {id: d.id, name: d.name, cls: d.cls, fmt: d.fmt, cards: d.cards}; showDeck(); reportKey = "review:" + d.id; renderReport(); }));
+    $("#d-saved").querySelectorAll("[data-code]").forEach(el => el.onclick = () => post("/api/build/import", {code: el.dataset.code}).then(r => { if (r.ok) { DECK = {...r.deck, id: null, name: el.dataset.name || r.deck.name}; showDeck(); } }));
+    openFromUrl("build", "#d-saved .deckrow");
+  });
+}
+// ?meta=<deck name> and ?build=<saved deck name or id>: open it once (links and screenshots), like ?match=.
+const OPENED = new Set();
+function openFromUrl(param, sel) {
+  const want = new URLSearchParams(location.search).get(param);
+  if (!want || OPENED.has(param)) return;
+  const el = [...document.querySelectorAll(sel)].find(e => e.dataset.id === want || (e.querySelector("td, .n") || e).textContent.trim().startsWith(want));
+  if (el) { OPENED.add(param); el.click(); }
+}
+function modal(html) { $("#modal").innerHTML = `<div class="modal"><div>${html}</div></div>`; $("#modal .modal").onclick = e => { if (e.target.classList.contains("modal")) $("#modal").innerHTML = ""; }; }
+function importDialog() {
+  modal(`<h2>Import a deck code</h2><textarea id="imp" rows="5" placeholder="Paste a deck code (from Hearthstone: Copy deck code)"></textarea><div style="margin-top:10px"><button class="primary" id="imp-go">Import</button></div>`);
+  $("#imp-go").onclick = () => post("/api/build/import", {code: $("#imp").value}).then(r => { if (!r.ok) return alert(r.error); DECK = {...r.deck, id: null}; $("#modal").innerHTML = ""; showDeck(); });
+}
+function aiBuildDialog() {
+  modal(`<h2>AI build from your collection</h2>
+    <label>Class</label><select id="ab-cls">${CLASS_LIST.map(c => `<option value="${c}"${c === DECK.cls ? " selected" : ""}>${CLASS_LABEL[c]}</option>`).join("")}</select>
+    <label>Format</label><select id="ab-fmt"><option>Standard</option><option>Wild</option></select>
+    <label>Strategy</label><select id="ab-strat"><option value="">AI's choice (strongest with my cards)</option><option>aggro</option><option>midrange</option><option>control</option><option>combo</option><option>easy to play, for learning</option></select>
+    <label>Anything else (optional)</label><input id="ab-focus" placeholder="e.g. use Khadgar, lots of spells, murlocs">
+    <label>Dust I'm willing to spend crafting</label><input id="ab-dust" type="number" min="0" step="40" value="0">
+    <div style="margin-top:12px"><button class="primary" id="ab-go">Build</button> <span class="small dim">Takes about half a minute.</span></div>`);
+  $("#ab-fmt").value = DECK.fmt;
+  $("#ab-go").onclick = () => post("/api/build/ai", {cls: $("#ab-cls").value, fmt: $("#ab-fmt").value, strategy: $("#ab-strat").value, focus: $("#ab-focus").value, dust: +$("#ab-dust").value || 0})
+    .then(r => { $("#modal").innerHTML = ""; if (!r.ok) return alert(r.error); reportKey = r.key; renderReport(); });
+}
+let reportKey = null;
+const REPORTS = {};
+function renderReport() {
+  const el = $("#d-report");
+  if (!reportKey) { el.innerHTML = ""; return; }
+  const show = r => {
+    if (!r || !r.status) { el.innerHTML = ""; return; }
+    if (r.status === "queued" || r.status === "thinking") { el.innerHTML = `<div class="thinking"><b>${esc(r.label)}</b>: thinking…</div>`; return; }
+    if (r.status === "error") { el.innerHTML = `<div class="bad">${esc(r.label)}: ${esc(r.error)}</div>`; return; }
+    const a = r.answer || {};
+    let h = `<h2>${esc(r.label)} <span class="dim">${r.seconds || ""}s</span></h2>`;
+    if (r.build) {
+      const b = r.build;
+      h += `<div><b>${esc(b.deck.name)}</b> · ${b.analysis.size} cards${b.analysis.dust ? ` · crafts ${b.analysis.dust} dust` : ""}</div>` +
+        (b.issues.length ? `<div class="bad small">${b.issues.slice(0, 6).map(esc).join("<br>")}</div>` : `<div class="ok small">Checked: all real cards, legal, and you own them${b.analysis.dust ? " (except the crafts)" : ""}.</div>`) +
+        `<button class="primary" id="rep-load" style="margin:6px 0">Load into the builder</button>`;
+    }
+    for (const k of ["do", "why", "swaps", "craft", "watch", "next"]) { const v = a[k] || r[k]; if (v) h += `<div class="row small" style="margin:4px 0"><b class="dim">${k.toUpperCase()}</b> ${esc(v)}</div>`; }
+    el.innerHTML = h;
+    const lb = $("#rep-load"); if (lb) lb.onclick = () => { DECK = {...r.build.deck, id: null}; showDeck(); };
+  };
+  if (REPORTS[reportKey]) show(REPORTS[reportKey]);
+  else fetch("/api/report?key=" + encodeURIComponent(reportKey)).then(r => r.json()).then(r => { if (r && r.status) REPORTS[reportKey] = r; show(r); });
+}
+
+function connect() {
+  const es = new EventSource("/events");
+  es.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.kind === "full" || m.kind === "state") { S = {...S, ...m.data}; render(); }
+    else if (m.kind === "advice") { S.advice = m.data.advice; S.history = m.data.history; render(); }
+    else if (m.kind === "history" && !$("#p-history").classList.contains("hidden")) loadHistory();
+    else if (m.kind === "report") { REPORTS[m.data.key] = m.data.report; if (m.data.key === "economy") renderGoldReport(); else if (m.data.key === reportKey) renderReport(); }
+    else if (m.kind === "economy" && !$("#p-gold").classList.contains("hidden")) loadGold();
+    else if (m.kind === "collection" && !$("#p-collection").classList.contains("hidden")) loadCollection();
+  };
+  es.onerror = () => { $("#live").classList.remove("live"); };
+}
+const QS = new URLSearchParams(location.search);
+// ?static: one fetch instead of live updates (headless screenshots); ?tab=builder opens a tab.
+if (QS.has("static")) fetch("/api/state").then(r => r.json()).then(d => { S = d; render(); }); else connect();
+if (QS.get("match")) setTimeout(() => openMatch(QS.get("match")), 600);
+if (MINI) {}  // the pop-out stays on the live view
+else if (QS.get("tab")) { const b = document.querySelector(`[data-tab="${QS.get("tab")}"]`); if (b) b.click(); }
+else try { const t = localStorage.getItem("tab"); if (t && t !== "live") { const b = document.querySelector(`[data-tab="${t}"]`); if (b) b.click(); } } catch (e) {}
+</script>
+</body>
+</html>

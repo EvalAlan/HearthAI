@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+tests/fixtures/*.log
+!tests/fixtures/synthetic_*.log
+
+# personal AI context (see knowledge/player.example.md)
+knowledge/*.md
+!knowledge/*.example.md

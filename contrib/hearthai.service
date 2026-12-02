@@ -1,0 +1,15 @@
+# systemd user unit: copy to ~/.config/systemd/user/hearthai.service, then
+#   systemctl --user daemon-reload && systemctl --user enable --now hearthai
+[Unit]
+Description=HearthAI (Hearthstone companion panel, http://127.0.0.1:47390/)
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/hearthai
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
