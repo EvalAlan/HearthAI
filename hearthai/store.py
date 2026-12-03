@@ -8,6 +8,7 @@ import threading
 import time
 from pathlib import Path
 
+from . import modes
 from .paths import DATA
 
 SCHEMA = """
@@ -81,6 +82,7 @@ class Store:
         with self.lock:
             rows = [dict(r) for r in self.db.execute("SELECT * FROM games ORDER BY started DESC LIMIT ?", (limit,))]
         for r in rows:
+            r["mode"] = modes.label(r.get("game_type"), r.get("format"))
             for c in ("mulligan", "my_played", "opp_played", "timeline", "health", "advice"):
                 try:
                     r[c] = json.loads(r[c]) if r.get(c) else None

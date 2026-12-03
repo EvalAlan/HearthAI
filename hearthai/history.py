@@ -8,6 +8,8 @@ import time
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 
+from . import modes
+
 
 def rec(rows: list[dict]) -> dict:
     w = sum(1 for r in rows if r.get("result") == "WON")
@@ -52,7 +54,7 @@ def view(games: list[dict], playbook: list[dict]) -> dict:
            "by_class": by(done, "my_class"), "by_opp_class": by(done, "opp_class"),
            "by_archetype": by(done, lambda g: g.get("opp_archetype") or f"{g.get('opp_class')} (unnamed)"),
            "by_length": by(done, length), "by_mulligan": by(done, mulligan_kind),
-           "by_mode": by(done, lambda g: f"{(g.get('format') or '').replace('FT_', '').title()} {(g.get('game_type') or '').replace('GT_', '').replace('_', ' ').title()}".strip())}
+           "by_mode": by(done, lambda g: modes.label(g.get("game_type"), g.get("format")))}
     # Streak
     streak, kind = 0, None
     for g in done:
@@ -155,7 +157,7 @@ def to_csv(games: list[dict]) -> str:
                 "turns", "minutes", "conceded", "mulligan kept"])
     for g in games:
         w.writerow([datetime.fromtimestamp(g["started"]).strftime("%Y-%m-%d %H:%M") if g.get("started") else "",
-                    g.get("result"), f"{g.get('format', '')} {g.get('game_type', '')}", g.get("deck_name") or "",
+                    g.get("result"), modes.label(g.get("game_type"), g.get("format")), g.get("deck_name") or "",
                     g.get("my_class"), g.get("opp_class"), g.get("opp_archetype") or "", g.get("opp_name") or "",
                     "yes" if g.get("first") else "no", g.get("turns"),
                     round(g["duration"] / 60, 1) if g.get("duration") else "", g.get("conceded") or "",

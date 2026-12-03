@@ -17,6 +17,11 @@ background and serves a web panel (made for a second monitor) at **http://127.0.
 - **Meta decks** from HSReplay.net priced in *your* collection, a **deck builder** with an AI build from the
   cards you own, your **collection** with pack pulls, and **gold & rewards** with quest tips and an AI plan.
 
+It works in every normal Hearthstone mode: Ranked and Casual (Standard, Wild, Twist, Classic), Arena, Tavern
+Brawl, Practice vs AI and Friendly games. The AI is told the mode's rules, and the opponent is matched to meta
+decks only where that means something. Battlegrounds and Mercenaries are separate games: HearthAI recognises them
+and stays quiet instead of giving wrong advice.
+
 It only reads: Hearthstone's log files and, for your collection and wallet, the game's memory (the way deck
 trackers do). It never clicks, types or changes anything in the game.
 

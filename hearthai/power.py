@@ -470,6 +470,9 @@ class PowerParser:
         ent.tags[tag] = val
         if creating and tag == "ZONE" and not g.plays and not self.blocks and g.turn <= 1 and not g.options:
             g.initial.setdefault(ent.id, str(val))
+        # The log has no "turn it entered the hand" tag: keep our own, for the opponent's hidden cards.
+        if tag == "ZONE" and val == "HAND" and old != "HAND":
+            ent.tags["TURN_IN_HAND"] = g.turn or 1
         if creating and ent.id == 1 and tag == "TURN":
             try:
                 g.reconnected = g.reconnected or int(val) > 1

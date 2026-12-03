@@ -216,6 +216,62 @@ class InterruptTests(unittest.TestCase):
         self.assertEqual(Snapshotter(db).snapshot(g)["me"]["class"], "Mage")
 
 
+class ModeTests(unittest.TestCase):
+    def test_labels_and_meta(self):
+        from hearthai import modes
+        self.assertEqual(modes.label("GT_RANKED", "FT_WILD"), "Ranked Wild")
+        self.assertEqual(modes.label("GT_ARENA", "FT_WILD"), "Arena")
+        self.assertEqual(modes.label("GT_BATTLEGROUNDS_DUO", "FT_WILD"), "Battlegrounds Duos")
+        self.assertEqual(modes.meta_format("GT_CASUAL", "FT_STANDARD"), "Standard")
+        self.assertIsNone(modes.meta_format("GT_ARENA", "FT_WILD"))
+        self.assertIsNone(modes.meta_format("GT_RANKED", "FT_TWIST"))
+        self.assertFalse(modes.supported("GT_MERCENARIES_PVP"))
+        self.assertTrue(modes.supported("GT_TAVERNBRAWL"))
+        self.assertIn("Twist", modes.rules("GT_RANKED", "FT_TWIST"))
+
+    def _game(self, game_type):
+        pp = PowerParser()
+        for line in SYN.read_text().splitlines():
+            pp.feed(line.replace("GameType=GT_RANKED", f"GameType={game_type}"))
+        return live(pp.games[-1])
+
+    def test_arena_game_is_read_with_its_rules(self):
+        app = make_app()
+        app.power.game = self._game("GT_ARENA")
+        app.refresh(advise=False)
+        snap = app.state["snapshot"]
+        self.assertEqual(app.state["status"], "game")
+        self.assertEqual(snap["mode"], "Arena")
+        self.assertIn("MODE: Arena", prompts.game_prompt(snap, {}))
+
+    def test_battlegrounds_is_not_read_as_a_normal_game(self):
+        app = make_app()
+        g = self._game("GT_BATTLEGROUNDS")
+        app.power.game = g
+        jobs = []
+        app.submit = lambda job: jobs.append(job)
+        app.refresh(advise=True)
+        self.assertEqual(app.state["status"], "unsupported")
+        self.assertEqual(app.state["snapshot"]["mode"], "Battlegrounds")
+        g.ended = "complete"
+        app._save_game(g)
+        self.assertEqual(app.store.games(), [])
+        self.assertEqual(jobs, [])
+
+    def test_tracker_ignores_another_deck(self):
+        app = make_app()
+        g = live(parse_file(SYN).games[-1])
+        mine = deckcode.encode(deckcode.Deck(heroes=[637], cards={69501: 2, 69580: 2, 69489: 2, 69620: 24}))
+        other = deckcode.encode(deckcode.Deck(heroes=[637], cards={69620: 30}))   # same class, other cards (an Arena deck)
+        self.assertIsNotNone(app.deck_tracker(g, {"name": "Mine", "code": mine}))
+        self.assertIsNone(app.deck_tracker(g, {"name": "Other", "code": other}))
+
+    def test_opponent_hand_hold_times(self):
+        g = live(parse_file(SYN).games[-1])
+        hand = Snapshotter(test_db()).snapshot(g)["them"]["hand"]
+        self.assertTrue(hand and all(c.get("held_since_turn") for c in hand if c.get("hidden")))
+
+
 class SnapshotTests(unittest.TestCase):
     def setUp(self):
         self.db = test_db()
@@ -241,7 +297,7 @@ class SnapshotTests(unittest.TestCase):
         text = prompts.game_prompt(self.s, read)
         self.assertIn("YOUR HAND: Fireball (4 mana, spell): Deal 6 damage.", text)
         self.assertIn("hero power Fireblast → any enemy minion or the enemy hero", text)
-        self.assertIn("Hand: 4 cards. Deck: 25", text)
+        self.assertIn("Hand: 4 cards: held since the start x4. Deck: 25", text)
         self.assertNotIn("Fireball →", text)
 
 

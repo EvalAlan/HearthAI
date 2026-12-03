@@ -56,6 +56,13 @@ section h2 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; lette
 .card.text .n { font-weight: 650; font-size: 13px; }
 .card.play { outline: 2px solid var(--good); outline-offset: -2px; }
 .card.adv { outline: 3px solid var(--accent); outline-offset: -2px; box-shadow: 0 0 14px rgba(240,181,74,.6); }
+#them-hand { align-items: flex-start; }
+.cardback { width: 74px; text-align: center; font-size: 11px; line-height: 1.25; color: var(--muted); }
+.cardback .back { width: 66px; height: 90px; margin: 0 auto 3px; border-radius: 8px; border: 2px solid #8a6a3a; position: relative; overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #3c5fa8 0 14px, transparent 15px), repeating-linear-gradient(45deg, #1f3566 0 6px, #24407a 6px 12px); box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.cardback.made .back { border-color: var(--accent); }
+.cardback .back i { position: absolute; inset: 14px 8px; border-radius: 50%; background: center/cover no-repeat; border: 2px solid var(--accent); }
+.cardback .from { color: var(--text); font-weight: 600; }
 .minion { width: 96px; height: 118px; position: relative; text-align: center; font-size: 11px; cursor: default; }
 .minion .pic { width: 84px; height: 100px; margin: 0 auto; border-radius: 50% 50% 46% 46%; background: var(--panel2) center/cover no-repeat;
   border: 3px solid #6b5a43; box-shadow: 0 4px 10px rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -288,6 +295,7 @@ a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; font-size:
       <section id="choice-sec" class="hidden decision"><h2>Decision</h2><div id="choice"></div></section>
       <section>
         <h2>Board</h2>
+        <div class="boardlbl" id="them-hand-lbl">Their hand</div>
         <div class="row-cards" id="them-hand"></div>
         <div class="boardlbl">Opponent</div>
         <div class="board them"><div class="row-cards" id="them-board"></div></div>
@@ -535,6 +543,15 @@ function cardEl(c, opts = {}) {
     ${c.attack !== undefined ? `<div><b>${c.attack}/${c.health}</b></div>` : ""}<div class="dim">${esc(c.text || "")}</div></div>`;
 }
 
+// An opponent's hidden card: a card back, with the picture of the card that gave it to them when that's known.
+function backEl(c, round) {
+  const t = c.held_since_turn ? Math.ceil(c.held_since_turn / 2) : null;
+  const held = t === null ? "" : t <= 1 && !c.created_by ? "since the start" : t >= round ? "new this turn" : `held since T${t}`;
+  const art = imgs && c.created_by_id ? `<i style="background-image:url('/art/${encodeURIComponent(c.created_by_id)}')"></i>` : "";
+  return `<div class="cardback${art ? " made" : ""}" ${c.created_by_id ? `data-cid="${esc(c.created_by_id)}"` : ""} title="${esc(c.created_by ? "From " + c.created_by : "Hidden card")}${held ? " · " + held : ""}">
+    <div class="back">${art}</div>${c.created_by ? `<div class="from">from ${esc(c.created_by)}</div>` : ""}${held ? `<div class="held">${held}</div>` : ""}</div>`;
+}
+
 function minionEl(m, opts = {}) {
   const f = m.flags || [];
   const cls = ["minion"];
@@ -583,7 +600,7 @@ function advisedCards() {
 function renderAdvice() {
   const a = S.advice || {};
   const el = $("#advice");
-  if (!a.status || S.status === "interrupted") { el.innerHTML = `<h2>Advice</h2><div class="muted">${S.status === "interrupted" ? "Paused: Hearthstone isn't running." : S.status === "game" ? "Advice comes at your mulligan, each turn and each Discover." : S.status === "over" ? "That game is over. Press Review this game for an AI review, or start the next match." : "Waiting for a game. Start a match in Hearthstone."}</div>`; return; }
+  if (!a.status || S.status === "interrupted") { el.innerHTML = `<h2>Advice</h2><div class="muted">${S.status === "interrupted" ? "Paused: Hearthstone isn't running." : S.status === "unsupported" ? "No advice in this mode." : S.status === "game" ? "Advice comes at your mulligan, each turn and each Discover." : S.status === "over" ? "That game is over. Press Review this game for an AI review, or start the next match." : "Waiting for a game. Start a match in Hearthstone."}</div>`; return; }
   const ans = a.answer || {};
   let body = "";
   if (a.status === "thinking") body = `<div class="do thinking">Thinking…</div>`;
@@ -619,7 +636,7 @@ function render() {
     <div>Queued deck</div><div>${esc(st.queued_deck || "none yet")}</div>
     <div>AI</div><div>${esc(st.provider)}</div>
     <div>Card data</div><div>${st.cards ? st.cards.toLocaleString() + " cards" : "downloading…"}</div></div>`;
-  $("#warn").innerHTML = S.status === "interrupted" ? `<div class="warnbox">Hearthstone closed during this game (it lost its connection or quit). Start it again: if the game is still running it puts you back in, and the advice carries on. Otherwise the game is in History as unfinished.</div>` : st.log_config_ok === false ? `<div class="warnbox">Hearthstone isn't logging games yet. <button id="fixlogs">Turn on logging</button> then restart Hearthstone.</div>` : (!st.log_dir ? `<div class="warnbox">No Hearthstone logs found yet. Start Hearthstone once.</div>` : "");
+  $("#warn").innerHTML = S.status === "unsupported" ? `<div class="warnbox">${esc((S.snapshot || {}).mode || "This mode")} is its own game, and HearthAI doesn't read it yet. It reads Ranked, Casual, Wild, Twist, Classic, Arena, Tavern Brawl, Practice and Friendly games, and it's back as soon as you play one of those.</div>` : S.status === "interrupted" ? `<div class="warnbox">Hearthstone closed during this game (it lost its connection or quit). Start it again: if the game is still running it puts you back in, and the advice carries on. Otherwise the game is in History as unfinished.</div>` : st.log_config_ok === false ? `<div class="warnbox">Hearthstone isn't logging games yet. <button id="fixlogs">Turn on logging</button> then restart Hearthstone.</div>` : (!st.log_dir ? `<div class="warnbox">No Hearthstone logs found yet. Start Hearthstone once.</div>` : "");
   const fx = $("#fixlogs"); if (fx) fx.onclick = () => post("/api/setup-logs").then(render);
   renderAdvice();
   const snap = S.snapshot;
@@ -631,19 +648,21 @@ function render() {
   game.classList.remove("hidden");
   $("#gameinfo").classList.remove("hidden");
   const adv = advisedNames();
-  $("#gameinfo").textContent = `${(snap.format || "").replace("FT_", "")} ${(snap.game_type || "").replace("GT_", "")} · turn ${snap.round}${snap.over ? " · " + snap.result : S.status === "interrupted" ? " · interrupted" : snap.current === "me" ? " · your turn" : snap.current === "them" ? " · their turn" : ""}`;
+  $("#gameinfo").textContent = `${snap.mode || `${(snap.format || "").replace("FT_", "")} ${(snap.game_type || "").replace("GT_", "")}`} · turn ${snap.round}${snap.over ? " · " + snap.result : S.status === "interrupted" ? " · interrupted" : snap.current === "me" ? " · your turn" : snap.current === "them" ? " · their turn" : ""}`;
   $("#them-side").innerHTML = sideEl(snap.them, false);
   $("#me-side").innerHTML = sideEl(snap.me, true);
   $("#me-side").classList.toggle("turn", snap.current === "me" && !snap.over);
   $("#them-side").classList.toggle("turn", snap.current === "them" && !snap.over);
   $("#game-h").textContent = `Game · turn ${snap.round} · ${snap.over ? (snap.result === "WON" ? "won" : snap.result === "LOST" ? "lost" : "over") : snap.current === "me" ? "your turn" : "their turn"}${snap.first ? ` · you went ${snap.first === "me" ? "first" : "second"}` : ""}`;
-  $("#them-hand").innerHTML = (snap.them.hand || []).filter(c => !c.hidden || c.created_by).map(c => cardEl(c)).join("");
+  const th = snap.them.hand || [];
+  $("#them-hand").innerHTML = th.map(c => c.hidden ? backEl(c, snap.round) : cardEl(c)).join("");
+  $("#them-hand-lbl").innerHTML = `Their hand · ${th.length}${th.some(c => c.created_by) ? ` <span class="dim">· cards they got from a card show its picture</span>` : ""}`;
   const live = snap.current === "me" && !snap.over;
   $("#them-board").innerHTML = (snap.them.board || []).map(m => minionEl(m, {adv})).join("") + (snap.them.locations || []).map(c => cardEl(c)).join("") || `<span class="dim small">empty board</span>`;
   $("#me-board").innerHTML = (snap.me.board || []).map(m => minionEl(m, {adv, live})).join("") + (snap.me.locations || []).map(c => cardEl(c, {adv})).join("") || `<span class="dim small">empty board</span>`;
   $("#me-hand").innerHTML = (snap.me.hand || []).map(c => cardEl(live ? c : {...c, playable: null}, {adv})).join("");
-  const th = (snap.them.hand || []).filter(c => !c.hidden || c.created_by);
   $("#them-hand").classList.toggle("hidden", !th.length);
+  $("#them-hand-lbl").classList.toggle("hidden", !th.length);
   $("#gameover").innerHTML = snap.over ? `<div class="gameover ${(snap.result || "").toLowerCase()}">${snap.result === "WON" ? "You won" : snap.result === "LOST" ? "You lost" : "Game over"} · turn ${snap.round}
     <button onclick='post("/api/review",{key:${JSON.stringify(S.key || "")}})'>Review this game</button></div>` : "";
   const ch = snap.choice;
@@ -810,7 +829,7 @@ function openMatch(key) {
     const ev = e => `<div class="small" data-cid="${esc(e.card_id || "")}">${e.kind === "attack" ? "⚔ " : e.kind === "hero power" ? "✦ " : ""}${esc(e.name)}${e.target ? ` <span class="dim">→ ${esc(e.target)}</span>` : ""}</div>`;
     const rv = g.review && g.review.answer ? g.review.answer : null;
     modal(`<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0">${esc(g.my_class)} vs ${esc(g.opp_archetype || g.opp_class)}</h2><button onclick="$('#modal').innerHTML=''">Close</button></div>
-      <div class="small dim">${g.started ? new Date(g.started * 1000).toLocaleString() : ""} · ${esc((g.format || "").replace("FT_", ""))} ${esc((g.game_type || "").replace("GT_", ""))}${g.deck_name ? " · " + esc(g.deck_name) : ""} · vs <span class="priv">${esc(g.opp_name || "")}</span></div>
+      <div class="small dim">${g.started ? new Date(g.started * 1000).toLocaleString() : ""} · ${esc(g.mode || "")}${g.deck_name ? " · " + esc(g.deck_name) : ""} · vs <span class="priv">${esc(g.opp_name || "")}</span></div>
       <div class="tiles" style="margin-top:10px">${t(`<span class="${(g.result || "").toLowerCase()}">${esc(g.result)}</span>`, g.conceded === "me" ? "you conceded" : g.conceded === "them" ? "they conceded" : "result")}${t(g.turns, "turns")}${g.duration ? t(Math.round(g.duration / 60) + " min", "length") : ""}${t(g.first ? "first" : "second", "you went")}</div>
       <div class="small" style="margin:4px 0 8px">Mulligan: kept <b>${esc((m.kept || []).join(", ") || "nothing")}</b>${(m.offered || []).filter(x => !(m.kept || []).includes(x)).length ? `, replaced ${esc((m.offered || []).filter(x => !(m.kept || []).includes(x)).join(", "))}` : ""}</div>
       ${healthChart(g.health)}

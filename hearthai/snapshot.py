@@ -5,6 +5,7 @@ All numbers come from the game's own tags (ATK, HEALTH, DAMAGE, COST), so buffs,
 changes are already included; nothing is added on top."""
 from __future__ import annotations
 
+from . import modes
 from .cards import CardDB, clean_text
 from .power import Entity, Game
 
@@ -39,6 +40,8 @@ class Snapshotter:
                 cr = g.e(ent.get(t) or None)
                 if cr and cr.card_id:
                     d["created_by"] = self.db.name(cr.card_id)
+                    d["created_by_id"] = cr.card_id
+                    break
             return d
         if d["type"] in ("MINION", "HERO", "WEAPON", "LOCATION"):
             atk = ent.get("ATK", c.get("attack", 0))
@@ -63,6 +66,7 @@ class Snapshotter:
             cr = g.e(ent.get(t) or None)
             if cr and cr.card_id and cr.card_id != ent.card_id:
                 d["created_by"] = self.db.name(cr.card_id)
+                d["created_by_id"] = cr.card_id
                 break
         return d
 
@@ -231,6 +235,8 @@ class Snapshotter:
         s = {"turn": g.turn, "round": (g.turn + 1) // 2,
              "step": g.step, "current": "me" if cur == me else ("them" if cur == them else ""),
              "game_type": g.meta.get("GameType", ""), "format": g.meta.get("FormatType", ""),
+             "mode": modes.label(g.meta.get("GameType"), g.meta.get("FormatType")),
+             "mode_kind": modes.kind(g.meta.get("GameType")),
              "first": "me" if self._first(g) == me else ("them" if self._first(g) == them else ""),
              "me": self.side(g, me, playable, True), "them": self.side(g, them, playable, False),
              "actions": self.actions(g, playable) if cur == me else [],

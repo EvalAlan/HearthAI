@@ -12,6 +12,7 @@ import urllib.request
 from collections import Counter, deque
 from pathlib import Path
 
+from . import modes
 from . import analysis, autobuild, deckcode, llm, prompts
 from .cards import CardDB
 from .collection import Collection
@@ -224,6 +225,8 @@ class App:
                         self.interrupted = False
                 elif not self.catching_up:
                     self._check_interrupted()
+                    if self.interrupted and self.state.get("status") == "interrupted" and self._stale():
+                        self.refresh(advise=False)
                 if self.follower.at_end():
                     if self.catching_up:
                         self.catching_up = False
@@ -255,6 +258,13 @@ class App:
         self._save_game(g, unfinished=True)
         self.refresh(advise=False)
 
+    def _stale(self) -> bool:
+        """An interrupted game whose log hasn't been written to for 15 minutes: show the home screen again."""
+        try:
+            return time.time() - (self.follower.dir / "Power.log").stat().st_mtime > self.cfg.get("stale_seconds", 900)
+        except (OSError, TypeError):
+            return False
+
     # ---- events from the parsers ----------------------------------------------------------------
     def _on_power(self, kind: str, game, data=None) -> None:
         if kind == "game_end" and game is not None:
@@ -278,8 +288,17 @@ class App:
 
     def refresh(self, advise: bool = True) -> None:
         g = self.power.game
-        if g is None:
+        if g is None or (self.interrupted and self._stale()):
             self.state = {"status": "idle"}
+            self.hub.publish("state", self.full())
+            return
+        gt, ft = g.meta.get("GameType"), g.meta.get("FormatType")
+        if not modes.supported(gt):
+            # Battlegrounds or Mercenaries: a different game. Say so instead of reading it as a normal game.
+            with self.lock:
+                self.state = {"status": "unsupported", "key": self.game_key(g),
+                              "snapshot": {"game_type": gt, "format": ft, "mode": modes.label(gt, ft), "mode_kind": modes.kind(gt),
+                                           "over": g.over}}
             self.hub.publish("state", self.full())
             return
         snap = self.snap.snapshot(g)
@@ -306,9 +325,9 @@ class App:
         key = (self.game_key(g), cls, tuple(ids))
         if self._opp_deck[0] == key:
             return self._opp_deck[1]
-        fmt = "Wild" if "WILD" in str(g.meta.get("FormatType", "")) else "Standard"
+        fmt = modes.meta_format(g.meta.get("GameType"), g.meta.get("FormatType"))
         try:
-            res = self.meta.identify(cls, ids, fmt) if (self.store.get(f"meta:{fmt}") or {}).get("decks") else None
+            res = self.meta.identify(cls, ids, fmt) if fmt and (self.store.get(f"meta:{fmt}") or {}).get("decks") else None
         except Exception:
             log.exception("identify failed")
             res = None
@@ -334,14 +353,22 @@ class App:
             c = self.db.dbf(dbf)
             left[c.get("name", str(dbf))] += n
             info[c.get("name", str(dbf))] = c
+        # The last queued deck isn't always the one in play (Arena, Tavern Brawl, a Practice game with another
+        # deck of the same class): cards from the starting deck that aren't in the list mean it's another deck.
+        # One stray is allowed, for a card transformed while still in the deck.
+        strays = 0
         for eid, zone in g.initial.items():
             ent = g.e(eid)
-            if ent is None or ent.controller != g.me or zone != "DECK":
+            if ent is None or ent.controller != g.me or zone not in ("DECK", "HAND"):
                 continue
-            if ent.zone != "DECK" and ent.card_id:
+            if ent.card_id and ent.card_id != "GAME_005":
                 nm = self.db.name(ent.card_id)
-                if left.get(nm, 0) > 0:
+                if nm not in left:
+                    strays += 1
+                elif zone == "DECK" and ent.zone != "DECK" and left[nm] > 0:
                     left[nm] -= 1
+        if strays >= 2:
+            return None
         in_deck = len(g.zone(g.me, "DECK"))
         cards = []
         for nm, n in left.items():
@@ -515,6 +542,8 @@ class App:
                               "it's still running, and the advice picks up from there.")
             return
         s = self.state
+        if s.get("status") == "unsupported":
+            return
         self.submit_game(("manual", time.time()), "Asked", g, s.get("snapshot", {}), s.get("read", {}), s.get("tracker"),
                          force=True)
 
@@ -676,7 +705,7 @@ class App:
         win/loss record) and replaced if the game is finished later after a reconnect."""
         session = session or (self.follower.dir.name if self.follower.dir else "log")
         key = f"{session}/{g.started}"
-        if key in self.saved_games or g.me is None:
+        if key in self.saved_games or g.me is None or not modes.supported(g.meta.get("GameType")):
             return
         if unfinished:
             old = self.store.game(key)
@@ -705,11 +734,11 @@ class App:
             ended = self._epoch(session, g.ended_ts, after=started) if g.ended_ts else None
             if unfinished and not ended and g.last_ts:
                 ended = self._epoch(session, g.last_ts, after=started)
-            fmt = "Wild" if "WILD" in str(g.meta.get("FormatType", "")) else "Standard"
+            fmt = modes.meta_format(g.meta.get("GameType"), g.meta.get("FormatType"))
             cls = next((k for k, v in {"DEATHKNIGHT": "Death Knight", "DEMONHUNTER": "Demon Hunter"}.items() if v == them.get("class")),
                        (them.get("class") or "").upper())
             try:
-                arch = self.meta.identify(cls, [p["card_id"] for p in snap["played"]["them"] if p.get("card_id")], fmt)
+                arch = self.meta.identify(cls, [p["card_id"] for p in snap["played"]["them"] if p.get("card_id")], fmt) if fmt else None
             except Exception:
                 arch = None
             hp = []
@@ -801,7 +830,7 @@ class App:
         if not g:
             return
         tl = g.get("timeline") or []
-        lines = [f"Game: {g.get('format')} {g.get('game_type')}, {g.get('my_class')} ({g.get('deck_name') or 'deck'}) vs "
+        lines = [f"Game: {modes.label(g.get('game_type'), g.get('format'))}, {g.get('my_class')} ({g.get('deck_name') or 'deck'}) vs "
                  f"{g.get('opp_class')}{' (' + g['opp_archetype'] + ')' if g.get('opp_archetype') else ''}, "
                  f"{'went first' if g.get('first') else 'went second'}, result {g.get('result')} after {g.get('turns')} turns"
                  + (" (you conceded)" if g.get("conceded") == "me" else " (they conceded)" if g.get("conceded") == "them" else "") + ".",

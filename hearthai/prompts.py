@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from . import modes
+
 SYSTEM = """You are an expert Hearthstone coach watching a live game over the player's shoulder. You get the
 exact state from the game log (both boards, the player's hand, mana, the opponent's hand size and cards played)
 plus a rules-based analysis.
@@ -155,7 +157,19 @@ def _side(title: str, sd: dict, mine: bool) -> list[str]:
     if mine:
         out.append(f"  Deck: {sd.get('deck_count', 0)} cards left" + (f", fatigue {sd['fatigue']}" if sd.get("fatigue") else ""))
     else:
-        known = [_card(c, False) for c in sd.get("hand", []) if not c.get("hidden") or c.get("created_by") or c.get("held_since_turn")]
+        # Hidden cards: what gave it to them, or how long they've held it (a card kept since the mulligan
+        # is often a reactive or expensive one). Grouped so 6 plain cards don't take 6 entries.
+        known, held = [], {}
+        for c in sd.get("hand", []):
+            if not c.get("hidden"):
+                known.append(_card(c, False))
+            elif c.get("created_by"):
+                known.append(f"from {c['created_by']}")
+            elif c.get("held_since_turn"):
+                r = (int(c["held_since_turn"]) + 1) // 2
+                k = "held since the start" if r <= 1 else f"held since turn {r}"
+                held[k] = held.get(k, 0) + 1
+        known += [f"{k}" + (f" x{n}" if n > 1 else "") for k, n in held.items()]
         out.append(f"  Hand: {sd.get('hand_count', 0)} cards" + (": " + "; ".join(known) if known else "")
                    + f". Deck: {sd.get('deck_count', 0)}")
     return out
@@ -184,9 +198,13 @@ def _targets(ts: list[str], snap: dict) -> str:
 def game_prompt(snap: dict, read: dict, extra: list[str] | None = None, prefix: list[str] | None = None) -> str:
     """prefix: lines that stay the same all game (deck plan, keywords...), put first so the provider can cache them."""
     me, them = snap.get("me", {}), snap.get("them", {})
-    lines = [p for p in (prefix or []) if p] + [f"GAME: {snap.get('format', '')} {snap.get('game_type', '')}, turn {snap.get('round', 0)} "
+    mode = snap.get("mode") or modes.label(snap.get("game_type"), snap.get("format"))
+    lines = [p for p in (prefix or []) if p] + [f"GAME: {mode}, turn {snap.get('round', 0)} "
              f"({'your' if snap.get('current') == 'me' else 'their'} turn)"
              + {"me": ", you went first", "them": ", you went second"}.get(snap.get("first"), "")]
+    rule = modes.rules(snap.get("game_type"), snap.get("format"))
+    if rule:
+        lines.append("MODE: " + rule)
     lines += _side("YOU", me, True)
     lines.append("YOUR HAND: " + ("; ".join(_card(c) for c in me.get("hand", [])) or "empty"))
     lines += _side("OPPONENT", them, False)
