@@ -247,3 +247,45 @@ def review_prompt(lib, d: dict) -> str:
     lines.append("Small samples are noisy: weigh the card text and the matchups more than a gap marked noise.")
     return "\n".join(lines)
 
+
+
+def card_detail(app, cid: str) -> dict | None:
+    """The card inspector: the card, copies you own, your record in games you played it, opponents' record
+    against you in games they played it, and your decks that run it."""
+    db, lib, store = app.db, app.lib, app.store
+    c = db.get(cid) or (db.dbf(int(cid)) if str(cid).isdigit() else {})
+    if not c:
+        return None
+    name = c.get("name")
+    best = lib.best_printing(name, "Wild") if c.get("collectible") else None
+    base = best or c
+    e = lib.entry(base) if base.get("collectible") else {"card_id": c.get("id"), "name": name, "cost": c.get("cost"),
+                                                            "type": (c.get("type") or "").title(), "text": clean(c.get("text")),
+                                                            "rarity": (c.get("rarity") or "").title(), "set_name": ""}
+    owned = sum(lib.coll.owned(int(x["dbfId"])) for x in db.by_name.get((name or "").lower(), []) if x.get("collectible"))
+    mine = [g for g in store.games(5000) if g.get("result") in ("WON", "LOST")]
+    played = [g for g in mine if any(p.get("name") == name for p in g.get("my_played") or [])]
+    faced_g = [g for g in mine if any(p.get("name") == name for p in g.get("opp_played") or [])]
+    kept = [g for g in mine if name in ((g.get("mulligan") or {}).get("kept") or [])]
+    decks = []
+    for d in store.decks():
+        deck = _decode(lib, d.get("code") or "")
+        if deck:
+            n = sum(v for k, v in deck["cards"].items() if db.dbf(int(k)).get("name") == name)
+            if n:
+                decks.append({"id": d["deck_id"], "name": d.get("name") or "(unnamed)", "count": n, "where": "in game"})
+    for b in app.builds.list():
+        n = sum(v for k, v in b["cards"].items() if db.dbf(int(k)).get("name") == name)
+        if n:
+            decks.append({"id": b["id"], "name": b["name"], "count": n, "where": "builder"})
+    opp = rec(faced_g)
+    return {**e, "flavor": clean(c.get("flavor")), "artist": c.get("artist"), "owned_total": owned,
+            "legal": {"Standard": base.get("set") in lib.standard, "Wild": True},
+            "played": rec(played), "kept": rec(kept), "faced": {"games": opp["games"], "their_won": opp["lost"], "their_lost": opp["won"],
+                                                               "their_pct": (100 - opp["pct"]) if opp["pct"] is not None else None},
+            "decks": decks, "tribe": e.get("tribe"), "school": e.get("school")}
+
+
+def clean(t):
+    from .cards import clean_text
+    return clean_text(t) if t else ""

@@ -4,12 +4,14 @@ GET  /                   the panel
 GET  /events             live updates (Server-Sent Events)
 GET  /api/state          current game, analysis, advice, status
 GET  /api/history        games, record by deck/class, your decks
+GET  /api/card?id=       the card inspector (card id or dbf id)
 GET  /api/decks          your in-game decks with records; /api/deck?id=  one deck in detail; POST /api/deck/review {id}
 GET  /img/<CardID>       card render (HearthstoneJSON art, cached)
 POST /api/ask            ask again now
 POST /api/provider       {"provider": "codex"|"claude"|"agy"|"none"}
 POST /api/option         {"key": "auto"|"mode"|"auto_review", "value": ...}
-POST /api/review         {"key": game key}
+POST /api/review         {"key": game key}  (background; report gamereview:<key>); /api/review/backlog {limit}
+POST /api/playbook       {"action": "update"|"reset"}
 POST /api/setup-logs     write Hearthstone's log.config if it is missing or incomplete
 GET  /api/collection     set completion, dust, recent pulls;  POST /api/collection/refresh reads it now
 GET  /api/search?q=&cls=&fmt=&cost=&type=&rarity=&set=&owned=   the card library
@@ -17,7 +19,7 @@ GET  /api/settings       every setting, paths, data freshness, player notes
 POST /api/settings {key, value} | /api/settings/notes {text} | /api/settings/action {name: card_db|meta|collection|account|logs|test_ai}
 GET  /api/economy        gold, packs, reward tracks, quests, pack advice; POST /api/economy/refresh | /api/economy/plan
 GET  /api/meta?fmt=       meta decks (HSReplay) priced in your collection; /api/meta/deck?fmt=&id= one as a builder deck
-POST /api/meta/refresh    re-fetch now
+POST /api/meta/refresh    re-fetch now; /api/meta/advise {fmt}  AI: which deck to build
 GET  /api/sets | /api/builds | /api/build?id= | /api/report?key=
 POST /api/build/save | delete | analyze | import {code} | export | ai {cls, fmt, strategy, focus, dust} | review
 """
@@ -66,13 +68,24 @@ def make_handler(app):
             elif path == "/api/history":
                 try:
                     from . import history
-                    v = history.view(app.store.games(2000), app.store.get("playbook") or [])
+                    v = history.view(app.store.games(2000), [])
+                    v["learning"] = app.learning.view()
+                    v["unreviewed"] = len(app.unreviewed())
                     v["stats"] = app.store.stats()          # older shape, used by the home screen
                     v["decks"] = app.store.decks()
                     self._json(v)
                 except Exception as e:
                     log.exception("history failed")
                     self._json({"error": str(e)})
+            elif path == "/api/card":
+                from . import mydecks
+                qs = {k: v[0] for k, v in parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "").items()}
+                try:
+                    out = mydecks.card_detail(app, qs.get("id", "")) or {"error": "no such card"}
+                except Exception as e:
+                    log.exception("card failed")
+                    out = {"error": str(e)}
+                self._json(out)
             elif path in ("/api/decks", "/api/deck"):
                 from . import mydecks
                 qs = {k: v[0] for k, v in parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "").items()}
@@ -117,7 +130,7 @@ def make_handler(app):
                 qs = {k: v[0] for k, v in parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "").items()}
                 try:
                     if path == "/api/meta":
-                        out = app.meta.view(qs.get("fmt", "Standard"))
+                        out = app.meta_view(qs.get("fmt", "Standard"))
                     else:
                         out = app.meta.deck(qs.get("fmt", "Standard"), qs.get("id", "")) or {"error": "no such deck"}
                 except Exception as e:
@@ -195,6 +208,14 @@ def make_handler(app):
                 app.set_option(str(body.get("key")), body.get("value"))
             elif path == "/api/review" and body.get("key"):
                 app.review(str(body["key"]))
+                return self._json({"ok": True, "key": f"gamereview:{body['key']}"})
+            elif path == "/api/review/backlog":
+                return self._json({"ok": True, "n": app.review_backlog(int(body.get("limit") or 10))})
+            elif path == "/api/playbook":
+                if body.get("action") == "reset":
+                    app.learning.reset()
+                    return self._json({"ok": True})
+                return self._json({"ok": app.learning.maybe_update(force=True), "pending": app.learning.pending()})
             elif path == "/api/settings":
                 return self._json(app.set_setting(str(body.get("key")), body.get("value")))
             elif path == "/api/settings/notes":
@@ -210,7 +231,7 @@ def make_handler(app):
             elif path == "/api/setup-logs":
                 return self._json(app.setup_logging())
             elif path.startswith("/api/collection/") or path.startswith("/api/build/") or path.startswith("/api/economy/") \
-                    or path == "/api/deck/review" \
+                    or path in ("/api/deck/review", "/api/meta/advise") \
                     or path == "/api/meta/refresh":
                 try:
                     return self._json(self._builder(path, body))
@@ -228,6 +249,8 @@ def make_handler(app):
                 return app.economy.refresh()
             if path == "/api/economy/plan":
                 return {"ok": True, "key": app.economy_plan()}
+            if path == "/api/meta/advise":
+                return {"ok": True, "key": app.meta_advice(str(body.get("fmt") or "Standard"))}
             if path == "/api/meta/refresh":
                 v = app.meta.view(str(body.get("fmt") or "Standard"), force=True)
                 return {"ok": not v.get("error"), "error": v.get("error")}

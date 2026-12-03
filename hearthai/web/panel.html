@@ -243,16 +243,87 @@ body.mini .card.text .dim { display: none; }
 body.anon .priv, body.anon #wallet b, body.anon #h-tiles .v, body.anon #h-adv :is(b, td.num),
 body.anon :is(#bydeck, #byarch, #byclass, #byother) :is(td.num, .bar), body.anon #s-paths > div:nth-child(even),
 body.anon #s-notes, body.anon #g-hist, body.anon #h-insights { filter: blur(7px); }
+.minicards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } .minicards img { width: 100%; display: block; }
+.u { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.dchart { display: flex; gap: 3px; align-items: flex-end; height: 110px; padding-top: 16px; }
+.dc { flex: 1; height: 100%; display: flex; flex-direction: column-reverse; position: relative; background: rgba(255,255,255,.02); border-radius: 3px; }
+.dc i { display: block; } .dc i.w { background: linear-gradient(180deg, #8fdc8a, #4fbf74); border-radius: 3px 3px 0 0; } .dc i.l { background: linear-gradient(180deg, #ff8a6b, #d94b3d); }
+.dc i.l:only-child, .dc i.w + span { }
+.dc span { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
+.daxis { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); margin-top: 4px; }
+table.rec td.num { white-space: nowrap; } table.rec td:first-child { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1400px) { #wallet .chip:nth-child(4) { display: none; } }
+/* home */
+#home { background: none; border: 0; box-shadow: none; padding: 0; }
+.homehero { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; padding: 20px 22px; margin-bottom: 14px; border-radius: var(--radius);
+  border: 1px solid var(--line); background: radial-gradient(600px 200px at 0% 0%, rgba(240,181,74,.12), transparent 70%), linear-gradient(180deg, #221b13, var(--panel)); box-shadow: var(--shadow); }
+.homehero.won { border-color: rgba(118,209,142,.45); background: radial-gradient(600px 200px at 0% 0%, rgba(118,209,142,.14), transparent 70%), linear-gradient(180deg, #1b2017, var(--panel)); }
+.homehero.lost { border-color: rgba(255,122,107,.4); background: radial-gradient(600px 200px at 0% 0%, rgba(255,122,107,.12), transparent 70%), linear-gradient(180deg, #22171a, var(--panel)); }
+.homehero .t { font-size: 26px; font-weight: 750; } .homehero .s { color: var(--muted); font-size: 14px; }
+.hstats { display: flex; gap: 26px; } .hstat .l { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); } .hstat .v { font-size: 19px; font-weight: 750; }
+#home .homegrid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+#home .card2 { background: linear-gradient(180deg, rgba(255,255,255,.022), transparent 42%), var(--panel); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+#home .card2 .more { margin-top: auto; padding-top: 10px; font-size: 13px; }
+.hq { margin-bottom: 6px; } .hpb { margin: 0; padding-left: 1.1em; font-size: 14px; } .hpb li { margin: 4px 0; }
+.hreview { font-size: 13px; margin-top: 8px; padding: 8px 10px; background: var(--panel2); border-radius: 10px; }
+.hready { display: flex; gap: 10px; align-items: center; padding: 5px; border-radius: 10px; cursor: pointer; } .hready:hover { background: var(--panel2); }
+.hready .art { width: 56px; height: 40px; border-radius: 8px; background: var(--panel2) center 35%/150% auto no-repeat; flex: none; box-shadow: 0 0 0 1px var(--line2); }
+/* header on one line */
+header .topbar { flex-wrap: nowrap; gap: 10px; }
+#wallet { min-width: 0; overflow: hidden; flex-wrap: wrap; height: 30px; align-content: flex-start; flex-shrink: 1; }
+#wallet .chip { flex: none; white-space: nowrap; }
+header .topbar > * { flex-shrink: 0; } header .topbar #wallet, header .topbar .spacer { flex-shrink: 1; }
+label.tog { white-space: nowrap; } #mode { max-width: 150px; } #provider { max-width: 165px; }
+#gameinfo { white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1250px) { label.tog { font-size: 0; gap: 0; } label.tog input { margin: 0; } label.tog::after { font-size: 12px; color: var(--muted); margin-left: 4px; }
+  label.tog:has(#imgs)::after { content: "Images"; } label.tog:has(#auto)::after { content: "Auto"; } }
+@media (max-width: 1000px) { header .topbar { flex-wrap: wrap; } }
+/* inspector */
+.inspector { display: grid; grid-template-columns: 280px 1fr; gap: 20px; } @media (max-width: 760px) { .inspector { grid-template-columns: 1fr; } }
+.insp-img img { width: 100%; display: block; filter: drop-shadow(0 10px 24px rgba(0,0,0,.7)); }
+.insp-body h3 { margin: 0; font-size: 22px; } .insp-body .tile { min-width: 120px; }
+.legal { font-size: 12px; border-radius: 999px; padding: 2px 10px; background: rgba(118,209,142,.12); color: var(--good); border: 1px solid rgba(118,209,142,.3); }
+.legal.no { background: rgba(255,122,107,.08); color: var(--bad); border-color: rgba(255,122,107,.3); }
+/* quick search */
+.qs { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 30; display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+.qsbox { width: min(640px, 94vw); background: var(--panel); border: 1px solid var(--line2); border-radius: 16px; box-shadow: 0 30px 60px -20px #000; overflow: hidden; }
+.qsbox input { width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--line); color: var(--text); font: inherit; font-size: 17px; padding: 14px 18px; outline: none; }
+#qsres { max-height: 56vh; overflow: auto; padding: 6px; }
+.qsi { display: flex; gap: 10px; align-items: center; padding: 7px 10px; border-radius: 10px; cursor: pointer; }
+.qsi.on { background: rgba(240,181,74,.1); } .qsi img { width: 42px; height: 30px; object-fit: cover; border-radius: 6px; flex: none; }
+.qsi .n { font-weight: 600; } .qsk { font-size: 11px; color: var(--muted); border: 1px solid var(--line2); border-radius: 6px; padding: 1px 6px; min-width: 42px; text-align: center; flex: none; }
+.qshint { padding: 6px 14px 10px; }
+/* meta tiles */
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+.mtile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; cursor: pointer; box-shadow: var(--shadow); transition: transform .12s, border-color .12s; }
+.mtile:hover { transform: translateY(-2px); border-color: rgba(240,181,74,.45); }
+.mtile .art { height: 120px; background: var(--panel2) center 32%/140% auto no-repeat; position: relative; }
+.mtile .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 50%, rgba(25,21,15,.95)); }
+.mtile .cls { position: absolute; left: 10px; bottom: 8px; z-index: 1; font-size: 12px; color: #f3e6c8; text-shadow: 0 1px 3px #000; }
+.mtile .ready { position: absolute; right: 10px; top: 10px; z-index: 1; font-size: 12px; font-weight: 700; color: #10230f; background: var(--good); border-radius: 999px; padding: 1px 9px; }
+.mtile .body { padding: 10px 14px 12px; } .mtile .nm { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 15px; }
+.mtile .wr { font-weight: 750; } .mtile .keyc { margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aibox { margin-top: 12px; border: 1px solid var(--line2); border-radius: 12px; padding: 12px 16px; background: var(--panel2); }
+.aibox .aido { font-size: 17px; font-weight: 700; margin: 6px 0; } .aibox .row { margin: 5px 0; }
+/* playbook */
+.pbgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } @media (max-width: 1100px) { .pbgrid { grid-template-columns: 1fr; } }
+.pbcol { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.pbcol h3 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--accent); font-weight: 650; }
+.pbcol ul { margin: 0; padding-left: 1.1em; font-size: 14px; } .pbcol li { margin: 5px 0; }
+.pbempty { border: 1px dashed var(--line2); border-radius: 12px; padding: 14px; color: var(--muted); font-size: 14px; }
+.lesson { font-size: 13px; padding: 5px 0; border-top: 1px solid var(--line); cursor: pointer; } .lesson:hover { color: var(--text); }
+.verdict { font-size: 10px; font-weight: 700; letter-spacing: .06em; border-radius: 6px; padding: 1px 6px; border: 1px solid var(--line2); color: var(--muted); }
+.verdict.v-misplay { color: var(--warn); border-color: rgba(255,193,90,.4); } .verdict.v-draws { color: #9fd0ff; } .verdict.v-opponent { color: var(--them); }
 /* decks tab */
 #p-decks { grid-template-columns: 330px minmax(0, 1fr); }
 @media (max-width: 1000px) { #p-decks { grid-template-columns: 1fr; } }
 .dk { display: flex; gap: 10px; align-items: center; padding: 6px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; }
 .dk:hover { background: var(--panel2); } .dk.on { border-color: rgba(240,181,74,.45); background: rgba(240,181,74,.06); }
-.dk .art { width: 52px; height: 38px; border-radius: 7px; background: var(--panel2) center/cover no-repeat; flex: none; box-shadow: 0 0 0 1px var(--line2); }
+.dk .art { width: 52px; height: 38px; border-radius: 7px; background: var(--panel2) center 35%/150% auto no-repeat; flex: none; box-shadow: 0 0 0 1px var(--line2); }
 .dk .t { flex: 1; min-width: 0; } .dk .t b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
 .dk .t span { font-size: 12px; color: var(--muted); } .dk .r { text-align: right; font-size: 13px; white-space: nowrap; }
 .dkhead { display: flex; gap: 14px; align-items: center; margin: -4px 0 12px; }
-.dkhead .art { width: 120px; height: 84px; border-radius: 12px; background: var(--panel2) center/cover no-repeat; flex: none; box-shadow: 0 0 0 1px var(--line2), var(--shadow); }
+.dkhead .art { width: 120px; height: 84px; border-radius: 12px; background: var(--panel2) center 35%/150% auto no-repeat; flex: none; box-shadow: 0 0 0 1px var(--line2), var(--shadow); }
 .dkhead h3 { margin: 0; font-size: 22px; } .dkhead .sub { color: var(--muted); font-size: 13px; }
 .lc .cnt { position: absolute; top: 4px; right: 6px; background: rgba(0,0,0,.8); color: var(--accent); border-radius: 8px; padding: 0 7px; font-weight: 800; font-size: 13px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } @media (max-width: 1200px) { .two { grid-template-columns: 1fr; } }
@@ -280,6 +351,7 @@ a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; font-size:
       <option value="codex">Codex (ChatGPT)</option><option value="claude">Claude</option>
       <option value="agy">Antigravity (Gemini)</option><option value="none">No AI</option>
     </select>
+    <button id="qsbtn" title="Search everything (Ctrl+K)">⌕ Search</button>
     <button id="popout" title="Show a small advice panel on top of Hearthstone (hearthai overlay hides and shows it)">Pop out</button>
     <a id="fullpanel" href="/" target="_blank" title="Open the full panel in your browser">Full panel ↗</a>
     <button class="primary" id="ask">Ask now</button>
@@ -324,6 +396,8 @@ a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; font-size:
   </div>
   <aside>
     <section id="read"><h2>Quick read</h2><div class="notes muted">No game yet.</div></section>
+    <section id="oppdeck" class="hidden"></section>
+    <section id="pastopp" class="hidden"></section>
     <section id="tracker" class="hidden"><h2>Your deck</h2><div></div></section>
     <section id="played" class="hidden"><h2>Opponent has played</h2><div class="small"></div></section>
     <section id="hist" class="hist"><h2>Earlier advice</h2><div class="small muted">None yet.</div></section>
@@ -335,14 +409,15 @@ a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; font-size:
   <div>
     <section><h2>Record</h2><div id="h-tiles" class="tiles"></div></section>
     <section id="h-ins-sec"><h2>Insights</h2><div id="h-insights" class="small"></div></section>
+    <section id="h-pb"><h2>Your playbook</h2><div class="muted small">Loading…</div></section>
     <section><h2>Last 30 days</h2><div id="h-daily"></div><h2 style="margin-top:14px">Activity</h2><div id="h-cal"></div></section>
     <section><h2>Games <a class="lnk" href="/api/export/games.csv" style="float:right;text-transform:none;letter-spacing:0">Export CSV</a></h2>
       <div class="filters"><input type="text" id="h-q" placeholder="Search class, deck, opponent…"><select id="h-res"><option value="">All results</option><option>WON</option><option>LOST</option></select></div>
       <div id="games"></div></section>
   </div>
   <aside>
-    <section><h2>Playbook</h2><div id="h-playbook" class="small"></div></section>
     <section><h2>Advice tracking</h2><div id="h-adv" class="small"></div></section>
+    <section><h2>Your concessions</h2><div id="h-conc" class="small"></div></section>
     <section><h2>By deck</h2><div id="bydeck"></div></section>
     <section><h2>Vs opponent decks</h2><div id="byarch"></div></section>
     <section><h2>Vs classes</h2><div id="byclass"></div></section>
@@ -388,24 +463,24 @@ a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; font-size:
   </aside>
 </main>
 
-<main id="p-meta" class="hidden" style="grid-template-columns: minmax(0,1fr) 400px">
+<main id="p-meta" class="hidden" style="grid-template-columns: 1fr">
   <div>
     <section>
-      <h2>Meta decks</h2>
+      <h2 id="m-title">Meta decks</h2>
       <div class="filters">
         <select id="m-fmt"><option>Standard</option><option>Wild</option></select>
+        <input type="text" id="m-q" placeholder="Deck or card name…">
         <select id="m-cls"><option value="">All classes</option></select>
-        <select id="m-sort"><option value="score">Best for me</option><option value="wr">Win rate vs field</option><option value="share">Most played</option><option value="dust">Cheapest for me</option></select>
+        <select id="m-sort"><option value="score">Sort: best for me</option><option value="wr">Win rate vs field</option><option value="share">Most played</option><option value="dust">Cheapest for me</option><option value="owned">Most owned</option><option value="you">Your record against it</option></select>
         <select id="m-dust"><option value="">Any cost</option><option value="0">Can build now (0 dust)</option><option value="mine">Within my dust</option><option value="1600">Up to 1,600 dust</option><option value="4000">Up to 4,000 dust</option></select>
         <button id="m-refresh">Refresh</button>
       </div>
       <div class="small dim" id="m-note"></div>
-      <table id="m-table" style="margin-top:8px"></table>
+      <div class="filters" style="margin:10px 0 0"><button class="primary" id="m-advise">✨ Ask AI which deck to build</button> <span class="small dim">uses the meta, your collection, dust, record and playbook</span></div>
+      <div id="m-advice"></div>
     </section>
+    <div class="mgrid" id="m-grid"></div>
   </div>
-  <aside>
-    <section id="m-deck"><h2>Deck</h2><div class="small muted">Click a deck to see its list and what you're missing.</div></section>
-  </aside>
 </main>
 
 <main id="p-gold" class="hidden">
@@ -511,6 +586,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   try { localStorage.setItem("tab", b.dataset.tab); } catch (e) {}
 });
 $("#ask").onclick = () => post("/api/ask");
+$("#qsbtn").onclick = () => qsOpen();
 const MINI = /[?&]mini\b/.test(location.search);  // the pop-out: advice and the essentials only
 if (MINI) { document.body.classList.add("mini"); document.title = "HearthAI mini"; }
 if (/[?&]anon\b/.test(location.search)) {  // screenshots: hide your numbers, even inside AI text
@@ -552,6 +628,94 @@ document.addEventListener("mousemove", e => {
   tip.style.display = "block";
   const x = e.clientX + 260 > innerWidth ? e.clientX - 260 : e.clientX + 18;
   tip.style.left = x + "px"; tip.style.top = Math.max(8, Math.min(e.clientY - 120, innerHeight - 360)) + "px";
+});
+
+// ---- card inspector: click any card picture or underlined card name (in the builder: right-click) ----
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-cid]");
+  if (!t || !t.dataset.cid || e.target.closest("#lib, #d-list, button, a, .lesson, tr[data-key], .dk, #qs")) return;
+  if (t.closest("#modal") && !t.closest(".insp-decks")) { if (!t.closest(".inspector")) inspect(t.dataset.cid); return; }
+  inspect(t.dataset.cid);
+});
+document.addEventListener("contextmenu", e => {
+  const t = e.target.closest("#lib [data-cid], #d-list [data-cid]");
+  if (t) { e.preventDefault(); inspect(t.dataset.cid); }
+});
+function inspect(cid) {
+  $("#tip").style.display = "none";
+  fetch("/api/card?id=" + encodeURIComponent(cid)).then(r => r.json()).then(c => {
+    if (c.error) return;
+    const t = (v, l, sub) => `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div>${sub ? `<div class="small dim">${sub}</div>` : ""}</div>`;
+    const f = c.faced || {};
+    modal(`<div class="inspector"><div class="insp-img"><img src="/img/${encodeURIComponent(c.card_id)}" alt="${esc(c.name)}">
+        ${c.dbf ? `<div class="filters" style="margin-top:10px"><button id="insp-add">+ Deck builder</button></div>` : ""}
+        <div class="small dim">${esc(c.set_name || "")}${c.rarity ? " · " + esc(c.rarity) : ""}${c.artist ? `<br>Art: ${esc(c.artist)}` : ""}</div></div>
+      <div class="insp-body"><div style="display:flex;justify-content:space-between;gap:10px"><h3>${esc(c.name)}</h3><button onclick="$('#modal').innerHTML=''">×</button></div>
+        <div class="small muted"><span class="mana">${c.cost ?? ""}</span> mana · ${esc(c.type || "")}${c.tribe ? " · " + esc(c.tribe) : ""}${c.school ? " · " + esc(c.school) : ""}${c.attack != null ? ` · <b>${c.attack}/${c.health}</b>` : c.health && c.type === "Weapon" ? "" : ""} · ${esc(c.class || "")}</div>
+        <div style="margin:10px 0;font-size:15px">${esc(c.text || "")}</div>
+        ${c.flavor ? `<div class="small dim" style="font-style:italic;margin-bottom:10px">${esc(c.flavor)}</div>` : ""}
+        <div class="tiles">${t(c.owned_total != null ? `${Math.min(c.owned_total, 9)}/${c.max || 2}` : "?", "you own")}
+          ${t(c.played.games ? `${c.played.pct}%` : "–", "you, when played", c.played.games ? `${c.played.won}–${c.played.lost}` : "")}
+          ${t(f.games ? `${f.their_pct}%` : "–", "opponents with it", f.games ? `they're ${f.their_won}–${f.their_lost} vs you` : "")}
+          ${c.kept.games ? t(`${c.kept.pct}%`, "kept in mulligan", `${c.kept.won}–${c.kept.lost}`) : ""}</div>
+        <div class="small dim">"Opponents with it" is their win rate against you in games where they played it.</div>
+        <div style="margin:10px 0">${Object.entries(c.legal || {}).map(([k, v]) => `<span class="legal ${v ? "" : "no"}">${k}${v ? "" : ": not legal"}</span>`).join(" ")}</div>
+        ${(c.decks || []).length ? `<div class="small dim">In your decks</div><div class="insp-decks">${c.decks.map(d => `<div><a class="lnk" data-deck="${d.where === "in game" ? d.id : ""}" data-build="${d.where === "builder" ? d.id : ""}">${esc(d.name)}</a> <span class="dim">×${d.count} · ${d.where}</span></div>`).join("")}</div>` : ""}
+      </div></div>`);
+    $("#modal .modal > div").style.width = "min(900px, 95vw)";
+    const add = $("#insp-add"); if (add) add.onclick = () => { $("#modal").innerHTML = ""; document.querySelector('[data-tab="builder"]').click(); setTimeout(() => { LIBC[c.dbf] = c; addCard(c.dbf, 1); }, 300); };
+    $("#modal").querySelectorAll("[data-deck]").forEach(a => a.onclick = () => { $("#modal").innerHTML = "";
+      if (a.dataset.deck) { selDeck = +a.dataset.deck; try { localStorage.setItem("deck", a.dataset.deck); } catch (e) {} document.querySelector('[data-tab="decks"]').click(); }
+      else fetch("/api/build?id=" + a.dataset.build).then(r => r.json()).then(d => { DECK = {id: d.id, name: d.name, cls: d.cls, fmt: d.fmt, cards: d.cards}; document.querySelector('[data-tab="builder"]').click(); }); });
+  });
+}
+
+// ---- quick search: Ctrl+K or / ----
+let QSD = null;
+function qsOpen() {
+  if (!$("#qs")) document.body.insertAdjacentHTML("beforeend", `<div id="qs" class="qs hidden"><div class="qsbox"><input id="qsin" placeholder="Search pages, actions, your decks, meta decks and every card…" autocomplete="off"><div id="qsres"></div><div class="small dim qshint">↑ ↓ to move · Enter to open · Esc to close</div></div></div>`);
+  $("#qs").classList.remove("hidden"); $("#qsin").value = ""; $("#qsin").focus();
+  $("#qs").onclick = e => { if (e.target.id === "qs") qsClose(); };
+  $("#qsin").oninput = () => { clearTimeout(qsOpen.t); qsOpen.t = setTimeout(() => qsRender($("#qsin").value), 120); };
+  $("#qsin").onkeydown = e => {
+    const items = [...$("#qsres").querySelectorAll(".qsi")], i = items.findIndex(x => x.classList.contains("on"));
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const n = items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]; items.forEach(x => x.classList.toggle("on", x === n)); n && n.scrollIntoView({block: "nearest"}); }
+    else if (e.key === "Enter") { const x = items[Math.max(0, i)]; if (x) x.click(); }
+    else if (e.key === "Escape") qsClose();
+  };
+  if (!QSD) Promise.all([fetch("/api/decks").then(r => r.json()).catch(() => ({})), fetch("/api/meta?fmt=Standard").then(r => r.json()).catch(() => ({}))])
+    .then(([d, m]) => { QSD = {decks: d.decks || [], meta: (m.archetypes || [])}; qsRender($("#qsin").value); });
+  qsRender("");
+}
+function qsClose() { const q = $("#qs"); if (q) q.classList.add("hidden"); }
+const QS_PAGES = [["live", "Live"], ["history", "History"], ["decks", "Decks"], ["collection", "Collection"], ["meta", "Meta decks"], ["gold", "Gold & rewards"], ["builder", "Deck builder"], ["settings", "Settings"]];
+const QS_ACTIONS = [["Ask now", () => post("/api/ask")], ["Pop out", () => $("#popout").click()], ["Toggle card images", () => { $("#imgs").checked = !$("#imgs").checked; $("#imgs").onchange({target: $("#imgs")}); }],
+  ["Update the playbook", () => post("/api/playbook", {action: "update"})], ["Review unreviewed games", () => post("/api/review/backlog", {limit: 10})], ["Read collection now", () => post("/api/collection/refresh")]];
+function qsRender(q) {
+  const lq = q.toLowerCase().trim(), out = [];
+  const go = t => () => { qsClose(); document.querySelector(`[data-tab="${t}"]`).click(); };
+  QS_PAGES.filter(([, n]) => !lq || n.toLowerCase().includes(lq)).forEach(([t, n]) => out.push({k: "Page", n, f: go(t)}));
+  QS_ACTIONS.filter(([n]) => lq && n.toLowerCase().includes(lq)).forEach(([n, f]) => out.push({k: "Action", n, f: () => { qsClose(); f(); }}));
+  if (QSD) {
+    QSD.decks.filter(d => lq && (d.name + " " + d.class).toLowerCase().includes(lq)).slice(0, 6).forEach(d => out.push({k: "Your deck", n: d.name, sub: `${d.class} · ${d.fmt}${d.games ? ` · ${d.won}–${d.lost}` : ""}`, f: () => { qsClose(); selDeck = d.id; try { localStorage.setItem("deck", d.id); } catch (e) {} document.querySelector('[data-tab="decks"]').click(); }}));
+    QSD.meta.filter(g => lq && (g.archetype + " " + g.cls).toLowerCase().includes(lq)).slice(0, 5).forEach(g => out.push({k: "Meta deck", n: g.archetype, sub: `${g.field_win_rate != null ? g.field_win_rate.toFixed(1) + "% vs field · " : ""}${g.best.dust ? g.best.dust.toLocaleString() + " dust" : "ready"}`, f: () => { qsClose(); document.querySelector('[data-tab="meta"]').click(); setTimeout(() => metaDeck(g.best.id), 400); }}));
+  }
+  const draw = cards => {
+    const all = out.concat((cards || []).map(c => ({k: "Card", n: c.name, sub: `${c.cost} mana · ${c.class} · ${c.owned ? "own " + Math.min(c.owned, 9) : "not owned"}`, cid: c.card_id, f: () => { qsClose(); inspect(c.card_id); }})));
+    $("#qsres").innerHTML = all.slice(0, 40).map((x, i) => `<div class="qsi${i === 0 ? " on" : ""}" data-i="${i}">${x.cid && imgs ? `<img src="/art/${encodeURIComponent(x.cid)}" alt="">` : `<span class="qsk">${esc(x.k)}</span>`}<span class="n">${esc(x.n)}</span>${x.sub ? `<span class="dim small">${esc(x.sub)}</span>` : ""}${x.cid ? `<span class="qsk" style="margin-left:auto">Card</span>` : ""}</div>`).join("") || `<div class="dim small" style="padding:10px">Nothing found.</div>`;
+    $("#qsres").querySelectorAll(".qsi").forEach(el => { el.onclick = () => all[+el.dataset.i].f(); el.onmouseenter = () => $("#qsres").querySelectorAll(".qsi").forEach(x => x.classList.toggle("on", x === el)); });
+  };
+  draw([]);
+  if (lq.length >= 2) fetch("/api/search?" + new URLSearchParams({q: lq, fmt: "Wild", limit: 30, sort: "name"})).then(r => r.json()).then(d => {
+    if ($("#qsin").value.toLowerCase().trim() !== lq) return;
+    const byName = d.cards.filter(c => c.name.toLowerCase().includes(lq)).sort((a, b) => (b.owned > 0) - (a.owned > 0) || a.name.length - b.name.length);
+    const byText = d.cards.filter(c => !c.name.toLowerCase().includes(lq));
+    draw(byName.concat(byText));
+  });
+}
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" || (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) { e.preventDefault(); qsOpen(); }
+  else if (e.key === "Escape") { if ($("#qs") && !$("#qs").classList.contains("hidden")) qsClose(); else $("#modal").innerHTML = ""; }
 });
 
 function advisedNames() {
@@ -693,7 +857,7 @@ function render() {
   $("#them-hand").classList.toggle("hidden", !th.length);
   $("#them-hand-lbl").classList.toggle("hidden", !th.length);
   $("#gameover").innerHTML = snap.over ? `<div class="gameover ${(snap.result || "").toLowerCase()}">${snap.result === "WON" ? "You won" : snap.result === "LOST" ? "You lost" : "Game over"} · turn ${snap.round}
-    <button onclick='post("/api/review",{key:${JSON.stringify(S.key || "")}})'>Review this game</button></div>` : "";
+    <button onclick='post("/api/review",{key:${JSON.stringify(S.key || "")}}).then(()=>this.textContent="Reviewing…")'>Review this game</button></div>` : "";
   const ch = snap.choice;
   $("#choice-sec").classList.toggle("hidden", !ch);
   $("#choice").innerHTML = ch ? `<div style="font-size:18px;font-weight:700;margin-bottom:8px">${esc(ch.type === "MULLIGAN" ? "Mulligan: pick the cards to replace" : "Choose" + (ch.source ? " · " + ch.source : ""))}</div><div class="row-cards">${ch.cards.map(c => cardEl(c, {adv})).join("")}</div>` : "";
@@ -703,6 +867,22 @@ function render() {
   const L = r.lethal || {};
   $("#read").innerHTML = `<h2>Quick read</h2><div class="notes">${notes || `<div class="muted">Nothing urgent.</div>`}</div>` +
     (L.need ? `<div class="small dim" style="margin-top:6px">Damage now: board ${L.board}, burn ${L.burn} · need ${L.need}${r.swing ? ` · their board hits for ${r.swing.damage}` : ""}</div>` : "");
+  // Their deck: the meta archetype their cards match, your record against it, the rest of its list
+  const od = r.opponent_deck, past = r.past || {};
+  $("#oppdeck").classList.toggle("hidden", !od && !past.deck);
+  if (od || past.deck) {
+    const pd = past.deck;
+    const likely = od ? od.likely_cards.map((n, i) => ({name: n, card_id: (od.likely_ids || [])[i]})) : (pd.likely || []);
+    $("#oppdeck").innerHTML = `<h2>Their deck</h2><div style="font-size:17px;font-weight:700">${esc(od ? od.archetype : pd.archetype)}</div>
+      <div class="small dim">${od ? `${od.matched} of ${od.shown} shown cards match · ${od.win_rate ? od.win_rate.toFixed(1) + "% on HSReplay" : ""}` : "from your earlier games"}${pd ? ` · you're <b class="${pd.won >= pd.lost ? "won" : "lost"}">${pd.won}–${pd.lost}</b> against it` : ""}</div>
+      ${likely.length ? `<div class="small dim" style="margin:8px 0 4px">Still to come from this deck</div><div class="minicards">${likely.slice(0, 12).map(c => c.card_id && imgs ? `<img loading="lazy" src="/img/${encodeURIComponent(c.card_id)}" data-cid="${esc(c.card_id)}" alt="${esc(c.name)}" title="${esc(c.name)}">` : `<span class="chip" data-cid="${esc(c.card_id || "")}">${esc(c.name)}</span>`).join("")}</div>` : ""}
+      ${pd && (pd.likely || []).length && od ? `<div class="small dim" style="margin-top:6px">In your games it also played: ${pd.likely.slice(0, 6).map(c => `<span data-cid="${esc(c.card_id || "")}" class="u">${esc(c.name)}</span> <span class="dim">(${c.games})</span>`).join(", ")}</div>` : ""}`;
+  }
+  const pl = past.player;
+  $("#pastopp").classList.toggle("hidden", !pl);
+  if (pl) $("#pastopp").innerHTML = `<h2>You've played them before</h2><div class="small">You're <b class="${pl.won >= pl.lost ? "won" : "lost"}">${pl.won}–${pl.lost}</b> against <span class="priv">${esc(pl.name)}</span>.</div>` +
+    pl.games.map(x => `<div class="lesson" data-key="${esc(x.key)}"><span class="${(x.result || "").toLowerCase()}">${esc(x.result)}</span> vs their ${esc(x.deck || "?")} <span class="dim">· ${x.started ? new Date(x.started * 1000).toLocaleDateString() : ""}</span><div class="dim">${esc(x.cards.slice(0, 8).join(", "))}</div></div>`).join("");
+  $("#pastopp").querySelectorAll("[data-key]").forEach(el => el.onclick = () => openMatch(el.dataset.key));
   // Deck tracker
   const t = S.tracker;
   $("#tracker").classList.toggle("hidden", !t);
@@ -762,32 +942,55 @@ function showHome(on) {
   if (Date.now() - HOME.at > 60000) {
     HOME.at = Date.now();
     Promise.all([fetch("/api/economy").then(r => r.json()).catch(() => ({})), fetch("/api/history").then(r => r.json()).catch(() => ({})),
-                 fetch("/api/meta?fmt=Standard").then(r => r.json()).catch(() => ({}))]).then(([e, h, m]) => { HOME = {...HOME, e, h, m}; drawHome(); });
+                 fetch("/api/meta?fmt=Standard").then(r => r.json()).catch(() => ({}))]).then(([e, h, m]) => {
+      HOME = {...HOME, e, h, m};
+      const last = ((h || {}).games || []).find(g => g.result !== "UNFINISHED");
+      if (last) fetch("/api/report?key=" + encodeURIComponent("gamereview:" + last.key)).then(r => r.json()).then(r => { HOME.review = r && r.answer ? r : null; drawHome(); });
+      drawHome(); });
   }
   drawHome();
 }
 function drawHome() {
   const {e, h, m} = HOME, el = $("#home");
   if (MINI) $("#mini").innerHTML = miniView(S.snapshot);  // home data feeds the pop-out's between-games box
-  if (!e && !h) { el.innerHTML = `<h2>Home</h2><div class="muted">Loading…</div>`; return; }
-  const s = (h || {}).stats || {}, last = ((h || {}).games || [])[0];
-  const tr = (e || {}).main_track;
-  const qs = ((e || {}).quests || []).filter(q => q.pool === "Daily" || q.pool === "Weekly").slice(0, 4);
-  const ready = ((m || {}).archetypes || []).map(g => ({g, d: g.decks.find(r => r.dust === 0)})).filter(x => x.d).sort((a, b) => b.d.win_rate - a.d.win_rate)[0];
-  el.innerHTML = `<h2>Home</h2>
-    <div class="hero-line">${S.status === "over" ? "Ready for the next game." : "No game running. Start a match in Hearthstone and advice appears here."}</div>
+  if (!e && !h) { el.innerHTML = `<div class="muted">Loading…</div>`; return; }
+  const H = h || {}, E = e || {}, last = (H.games || []).find(g => g.result !== "UNFINISHED") || (H.games || [])[0];
+  const tr = E.main_track, st = H.streak || {};
+  const qs = (E.quests || []).filter(q => q.pool === "Daily" || q.pool === "Weekly").slice(0, 4);
+  const ready = ((m || {}).archetypes || []).map(g => ({g, d: g.decks.find(r => r.dust === 0)})).filter(x => x.d)
+    .sort((a, b) => (b.g.field_win_rate ?? b.d.win_rate) - (a.g.field_win_rate ?? a.d.win_rate)).slice(0, 3);
+  const L = H.learning || {}, play = ((L.sections || {}).PLAY || []).slice(0, 3);
+  const snap = S.snapshot || {};
+  const over = S.status === "over" && snap.over;
+  const stat = (v, l) => `<div class="hstat"><div class="l">${l}</div><div class="v">${v}</div></div>`;
+  const ago = t => { if (!t) return "never"; const mm = Math.round((Date.now() / 1000 - t) / 60); return mm < 60 ? mm + " min ago" : mm < 1440 ? Math.round(mm / 60) + " h ago" : Math.round(mm / 1440) + " d ago"; };
+  const card = (title, body, link) => `<div class="card2"><h3>${title}</h3>${body}${link ? `<div class="more">${link}</div>` : ""}</div>`;
+  const rv = HOME.review && HOME.review.answer;
+  el.innerHTML = `<div class="homehero ${over ? (snap.result || "").toLowerCase() : ""}">
+      <div><div class="t">${over ? (snap.result === "WON" ? "You won. Nice." : snap.result === "LOST" ? "You lost that one." : "Game over.") : "Ready when you are"}</div>
+        <div class="s">${over ? `Turn ${snap.round}${H.learning && H.learning.status === "thinking" ? " · reviewing…" : ""}. Start the next match and this page switches to it.` : "Start a match in Hearthstone and this page switches to it."}</div></div>
+      <div class="hstats">${stat(tr ? "Level " + tr.level : "–", "rewards track")}${stat(`<span class="priv">${wl(H.today) === '<span class="dim">–</span>' ? "–" : `${H.today.won}–${H.today.lost}`}</span>`, "today")}
+        ${st.count ? stat(`<span class="${st.kind === "WON" ? "won" : "lost"}">${st.count} ${st.kind === "WON" ? "W" : "L"}</span>`, "streak") : ""}${stat(`<span class="priv">${(E.dust ?? "?").toLocaleString()}</span>`, "dust")}</div></div>
     <div class="homegrid">
-      <div class="card2"><h3>Rewards track</h3>${tr ? `<div class="big">Level ${tr.level}</div><div class="minibar"><i style="width:${Math.round(100 * tr.xp / Math.max(1, tr.xp_needed))}%"></i></div>
-        <div class="small dim">${tr.xp}/${tr.xp_needed} XP · quests worth ${(e.quest_xp_left || 0).toLocaleString()} XP${tr.unclaimed ? ` · <span class="ok">${tr.unclaimed} reward to claim</span>` : ""}</div>` : `<div class="dim small">Start Hearthstone to read it.</div>`}
-        <div style="margin-top:6px"><a class="lnk" data-go="gold">Gold &amp; rewards →</a></div></div>
-      <div class="card2"><h3>Quests</h3>${qs.map(q => `<div class="small">${esc(q.description)} <span class="dim">${q.progress}/${q.quota}</span></div><div class="minibar"><i style="width:${Math.round(100 * q.progress / Math.max(1, q.quota))}%"></i></div>`).join("") || `<div class="dim small">No open quests.</div>`}</div>
-      <div class="card2"><h3>Your form</h3><div class="big priv">${rec(s.overall)}</div><div class="small dim">last 10: <span class="priv">${rec(s.last10)}</span></div>
-        ${last ? `<div class="small" style="margin-top:6px">Last game: <span class="${(last.result || "").toLowerCase()}">${esc(last.result || "?")}</span> as ${esc(last.my_class || "?")} vs ${esc(last.opp_class || "?")}${last.deck_name ? ` <span class="dim">(${esc(last.deck_name)})</span>` : ""}</div>` : ""}
-        <div style="margin-top:6px"><a class="lnk" data-go="history">History →</a></div></div>
-      <div class="card2"><h3>Ready to play</h3>${ready ? `<div style="font-weight:700;font-size:17px">${esc(ready.g.archetype)}</div><div class="small dim">${ready.d.win_rate.toFixed(1)}% win rate · you own every card</div>
-        <div style="margin-top:6px"><a class="lnk" data-go="meta">Meta decks →</a></div>` : `<div class="dim small">Open Meta decks to find decks you can build.</div>`}</div>
+      ${card("Quests", (qs.map(q => `<div class="hq"><div class="small">${esc(q.description)} <span class="dim">${q.progress}/${q.quota}${q.xp ? ` · ${q.xp} XP` : ""}</span></div><div class="minibar"><i style="width:${Math.round(100 * q.progress / Math.max(1, q.quota))}%"></i></div>${q.tip ? `<div class="small dim">${esc(q.tip)}</div>` : ""}</div>`).join("") || `<div class="dim small">No open quests (or Hearthstone hasn't been read yet).</div>`) +
+        (tr ? `<div class="small dim" style="margin-top:6px">Track ${tr.xp}/${tr.xp_needed} XP · quests worth ${(E.quest_xp_left || 0).toLocaleString()} XP${tr.unclaimed ? ` · <span class="ok">${tr.unclaimed} reward${tr.unclaimed > 1 ? "s" : ""} to claim</span>` : ""}</div>` : ""), `<a class="lnk" data-go="gold">Gold &amp; rewards →</a>`)}
+      ${card("Your form", `<div class="big priv">${rec(H.overall)}</div><div class="small dim">last 10: <span class="priv">${rec(H.last10)}</span>${H.ranked && H.ranked.games ? ` · ranked <span class="priv">${rec(H.ranked)}</span>` : ""}</div>
+        ${last ? `<div class="small" style="margin-top:8px">Last game: <span class="${(last.result || "").toLowerCase()}">${esc(last.result || "?")}</span> ${last.deck_name ? `with ${esc(last.deck_name)}` : `as ${esc(last.my_class || "?")}`} vs ${esc(last.opp_archetype || last.opp_class || "?")} <span class="dim">· ${last.turns || "?"} turns</span></div>` : ""}
+        ${rv ? `<div class="hreview"><span class="verdict v-${String(rv.result || "").split(/\W/)[0].toLowerCase()}">${esc(String(rv.result || "").split(/\W/)[0] || "REVIEW")}</span> ${esc(rv.lesson || rv.key || "")}</div>` : last && last.has_timeline ? `<div class="small dim" style="margin-top:6px">Not reviewed yet.</div>` : ""}`,
+        `<a class="lnk" data-go="history">History →</a>${last ? ` · <a class="lnk" data-match="${esc(last.key)}">Open last game</a>` : ""}`)}
+      ${card(`From your playbook${L.version ? " v" + L.version : ""}`, play.length ? `<ul class="hpb">${play.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` :
+        (L.recent || []).length ? `<div class="small">${esc(L.recent[0].lesson)}</div><div class="small dim" style="margin-top:6px">The first playbook is written after ${L.every || 5} reviews (${L.lessons} so far).</div>` :
+        `<div class="small dim">HearthAI reviews each game and turns the lessons into a playbook that goes into your advice.${H.unreviewed ? ` ${H.unreviewed} game${H.unreviewed > 1 ? "s" : ""} waiting for a review.` : ""}</div>`, `<a class="lnk" data-go="history">Playbook →</a>`)}
+      ${card("Ready to play", ready.length ? ready.map(x => `<div class="hready" data-meta="${esc(x.d.id)}"><div class="art" ${imgs && x.d.cover ? `style="background-image:url('/art/${encodeURIComponent(x.d.cover)}')"` : ""}></div><div><b>${esc(x.g.archetype)}</b><div class="small dim">${x.g.field_win_rate != null ? x.g.field_win_rate.toFixed(1) + "% vs the field" : x.d.win_rate.toFixed(1) + "% win rate"} · you own every card</div></div></div>`).join("") :
+        `<div class="dim small">Open Meta decks to find decks you can build.</div>`, `<a class="lnk" data-go="meta">Meta decks →</a>`)}
+      ${card("Data", `<div class="kv small"><div>Meta decks</div><div>${(m || {}).fetched ? "Standard " + ago(Date.parse(m.fetched) / 1000) : "not fetched"}</div>
+        <div>Collection</div><div>${(S.status_info || {}).collection ? `${S.status_info.collection} cards · ${ago(S.status_info.collection_at)}` : "not read yet"}</div>
+        <div>Card data</div><div>${(S.status_info || {}).cards ? S.status_info.cards.toLocaleString() + " cards" : "?"}</div>
+        <div>Games</div><div>${(H.overall || {}).games || 0} recorded${H.unreviewed ? ` · ${H.unreviewed} unreviewed` : ""}</div></div>`, `<a class="lnk" data-go="settings">Settings →</a>`)}
     </div>`;
   el.querySelectorAll("[data-go]").forEach(c => c.onclick = () => document.querySelector(`[data-tab="${c.dataset.go}"]`).click());
+  el.querySelectorAll("[data-match]").forEach(c => c.onclick = () => openMatch(c.dataset.match));
+  el.querySelectorAll("[data-meta]").forEach(c => c.onclick = () => { document.querySelector('[data-tab="meta"]').click(); setTimeout(() => metaDeck(c.dataset.meta), 400); });
 }
 
 function rec(r) { return r && r.games ? `${r.won}–${r.lost}${r.pct !== null ? ` (${r.pct}%)` : ""}` : "–"; }
@@ -795,20 +998,21 @@ let HIST = null;
 function wl(r) { return r && r.games ? `<b>${r.won}–${r.lost}</b>${r.pct !== null ? ` <span class="dim">${r.pct}%</span>` : ""}` : `<span class="dim">–</span>`; }
 function recTable(rows) {
   if (!rows || !rows.length) return `<div class="dim small">No games yet.</div>`;
-  return `<table>${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="num">${r.won}–${r.lost}</td><td style="width:70px"><div class="bar"><i style="width:${r.pct ?? 0}%;background:${(r.pct ?? 0) >= 50 ? "linear-gradient(90deg,#4fbf74,#8fdc8a)" : "linear-gradient(90deg,#d94b3d,#ff8a6b)"}"></i></div></td><td class="num dim">${r.pct ?? ""}%</td></tr>`).join("")}</table>`;
+  return `<table class="rec">${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="num">${r.won}–${r.lost}</td><td style="width:70px"><div class="bar"><i style="width:${r.pct ?? 0}%;background:${(r.pct ?? 0) >= 50 ? "linear-gradient(90deg,#4fbf74,#8fdc8a)" : "linear-gradient(90deg,#d94b3d,#ff8a6b)"}"></i></div></td><td class="num dim">${r.pct ?? ""}%</td></tr>`).join("")}</table>`;
 }
 function dailyChart(days) {
-  const mx = Math.max(1, ...days.map(d => d.won + d.lost)), W = 600, H = 90, bw = W / days.length;
-  const bars = days.map((d, i) => { const x = i * bw + 2, hw = (d.won / mx) * (H - 14), hl = (d.lost / mx) * (H - 14);
-    return `<rect x="${x}" y="${H - 12 - hw}" width="${bw - 4}" height="${hw}" rx="2" fill="#5fbf7a"><title>${d.day}: ${d.won}-${d.lost}</title></rect>` +
-           `<rect x="${x}" y="${H - 12 - hw - hl}" width="${bw - 4}" height="${hl}" rx="2" fill="#d9604f"><title>${d.day}: ${d.won}-${d.lost}</title></rect>`; }).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:110px">${bars}<text x="0" y="${H}" fill="#7a6f60" font-size="10">${days[0].day.slice(5)}</text><text x="${W}" y="${H}" fill="#7a6f60" font-size="10" text-anchor="end">today</text></svg><div class="small dim"><span style="color:#5fbf7a">■</span> wins <span style="color:#d9604f">■</span> losses</div>`;
+  if (!days.length) return "";
+  const mx = Math.max(1, ...days.map(d => d.won + d.lost));
+  const fmt = d => new Date(d + "T12:00").toLocaleDateString([], {month: "short", day: "numeric"});
+  const cols = days.map(d => `<div class="dc" title="${fmt(d.day)}: ${d.won}–${d.lost}"><i class="l" style="height:${100 * d.lost / mx}%"></i><i class="w" style="height:${100 * d.won / mx}%"></i>${d.won + d.lost ? `<span>${d.won}–${d.lost}</span>` : ""}</div>`).join("");
+  return `<div class="dchart">${cols}</div><div class="daxis"><span>${fmt(days[0].day)}</span><span>${fmt(days[Math.floor(days.length / 2)].day)}</span><span>today</span></div>
+    <div class="small dim" style="margin-top:4px"><span class="won">■</span> wins <span class="lost">■</span> losses</div>`;
 }
 function calendar(cells) {
   const weeks = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
   const col = n => n === 0 ? "#2a231b" : n < 3 ? "#6b4a1c" : n < 6 ? "#a8701f" : "#f0b54a";
-  return `<svg viewBox="0 0 ${weeks.length * 13} 91" style="width:100%;max-width:${weeks.length * 16}px;height:auto">${weeks.map((w, x) => w.map((c, y) => `<rect x="${x * 13}" y="${y * 13}" width="11" height="11" rx="2" fill="${col(c.games)}"><title>${c.day}: ${c.games} game${c.games === 1 ? "" : "s"}</title></rect>`).join("")).join("")}</svg>`;
+  return `<svg viewBox="0 0 ${weeks.length * 13} 91" style="width:100%;height:auto">${weeks.map((w, x) => w.map((c, y) => `<rect x="${x * 13}" y="${y * 13}" width="11" height="11" rx="2" fill="${col(c.games)}"><title>${c.day}: ${c.games} game${c.games === 1 ? "" : "s"}</title></rect>`).join("")).join("")}</svg>`;
 }
 function loadHistory() {
   fetch("/api/history").then(r => r.json()).then(d => {
@@ -827,10 +1031,40 @@ function loadHistory() {
     $("#h-adv").innerHTML = a.games ? `You played what the advice named <b>${a.follow_rate}%</b> of the time over ${a.games} game${a.games === 1 ? "" : "s"}.
       <table style="margin-top:6px"><tr><td>Mostly followed</td><td class="num">${wl(a.followed)}</td></tr><tr><td>Mostly not</td><td class="num">${wl(a.ignored)}</td></tr></table>` :
       `<span class="dim">Starts with your next game that gets turn advice.</span>`;
-    $("#h-playbook").innerHTML = (d.playbook || []).length ? d.playbook.map(b => `<div style="margin:6px 0"><span class="std" style="margin:0 6px 0 0">${esc(b.verdict || "?")}</span>${esc(b.lesson)} <span class="dim">· ${esc(b.class || "")} vs ${esc(b.vs || "")}</span></div>`).join("") +
-      `<div class="dim" style="margin-top:6px">Lessons from misplays go into every piece of advice.</div>` : `<span class="dim">Review a game (open it below, then Review) and its lesson is saved here. Lessons from misplays are added to future advice.</span>`;
+    if ((a.deviations || []).length) $("#h-adv").innerHTML += `<div class="dim" style="margin:10px 0 2px">Times you went another way</div>` + a.deviations.map(x =>
+      `<div class="lesson" data-key="${esc(x.key)}"><span class="dim">T${x.turn} vs ${esc(x.vs || "?")} · ${esc(x.result || "")}</span><br>Advice: ${esc(x.do)}${(x.played || []).length ? `<br><span class="dim">You played:</span> ${esc(x.played.join(", "))}` : ""}</div>`).join("") +
+      `<div class="dim" style="margin-top:6px">Games that are already lost often go off-plan: read this as a trend over many games.</div>`;
+    $("#h-adv").querySelectorAll("[data-key]").forEach(el => el.onclick = () => openMatch(el.dataset.key));
+    const c = d.concessions || {};
+    $("#h-conc").innerHTML = c.count ? `You conceded <b>${c.count}</b> of ${c.of} games.<table style="margin-top:6px">${Object.entries(c.by || {}).filter(([, n]) => n).map(([k, n]) => `<tr><td>${esc(k)}</td><td class="num">${n}</td></tr>`).join("")}</table>` +
+      ((c.doubtful || []).length ? `<div class="dim" style="margin:8px 0 2px">Not clearly lost</div>` + c.doubtful.map(g => `<div class="lesson" data-key="${esc(g.key)}">T${g.turns} vs ${esc(g.opp_archetype || g.opp_class || "?")} <span class="dim">· you ${(g.final || {}).me_hp ?? g.hp.me ?? "?"}, them ${(g.final || {}).them_hp ?? g.hp.them ?? "?"}${(g.final || {}).swing != null ? ` · their board hit for ${g.final.swing}` : ""}</span></div>`).join("") : "") +
+      `<div class="dim" style="margin-top:6px">Dead on board: their minions, weapon and hero power kill you next turn and you have no Taunt. Far behind: they'd kill you in two turns with the bigger board.</div>`
+      : `<span class="dim">No concessions yet.</span>`;
+    $("#h-conc").querySelectorAll("[data-key]").forEach(el => el.onclick = () => openMatch(el.dataset.key));
+    drawPlaybook(d.learning || {}, d.unreviewed || 0);
     drawGames();
   });
+}
+const PB_TITLES = {PLAY: "Playing", MATCHUPS: "Matchups", DECKS: "Your decks"};
+function drawPlaybook(L, unrev) {
+  const secs = L.sections || {}, has = Object.values(secs).some(x => x.length);
+  const busy = L.status === "queued" || L.status === "thinking";
+  const v = L.verdicts || {};
+  let h = `<h2>Your playbook${L.version ? ` v${L.version} · updated ${new Date(L.at * 1000).toLocaleString([], {month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"})}` : ""}</h2>
+    <div class="small muted" style="margin-bottom:10px">What HearthAI has learned from your ${L.lessons || 0} reviewed game${L.lessons === 1 ? "" : "s"}${L.lessons ? ` (${v.MISPLAY || 0} misplays, ${v.DRAWS || 0} draws, ${v.OPPONENT || 0} opponent)` : ""}. It goes into every piece of advice and every deck build, and is rewritten after every ${L.every || 5} new reviews${L.pending ? ` (${L.pending} waiting)` : ""}.</div>`;
+  if (has) h += `<div class="pbgrid">${["PLAY", "MATCHUPS", "DECKS"].map(k => `<div class="pbcol"><h3>${PB_TITLES[k]}</h3>${(secs[k] || []).length ? `<ul>${secs[k].map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<div class="dim small">Nothing yet.</div>`}</div>`).join("")}</div>
+    ${L.changed ? `<div class="small dim" style="margin-top:8px">Last change: ${esc(L.changed)}</div>` : ""}`;
+  else if ((L.recent || []).length) h += `<div class="small dim" style="margin-bottom:6px">The first playbook is written after ${L.every || 5} reviews. Until then the misplay lessons go into the advice as they are:</div>`;
+  else h += `<div class="pbempty">No reviews yet. Every finished game is reviewed by the AI (Settings → Review every game), and each review's lesson lands here.</div>`;
+  if ((L.recent || []).length) h += `<details ${has ? "" : "open"} style="margin-top:10px"><summary class="small muted" style="cursor:pointer">Latest lessons</summary>${L.recent.map(x => `<div class="lesson" data-key="${esc(x.game || "")}"><span class="verdict v-${(x.verdict || "x").toLowerCase()}">${esc(x.verdict || "?")}</span> ${esc(x.lesson)} <span class="dim">· ${x.won ? "won" : "lost"}${x.deck ? " with " + esc(x.deck) : ""}${x.vs ? " vs " + esc(x.vs) : ""}</span></div>`).join("")}</details>`;
+  h += `<div class="filters" style="margin:12px 0 0">${L.pending ? `<button id="pb-update" ${busy ? "disabled" : ""}>${busy ? "Updating…" : "Update now"}</button>` : ""}${has ? `<button id="pb-reset">Start over</button>` : ""}
+    ${unrev ? `<button class="primary" id="pb-backlog">Review ${Math.min(unrev, 10)} unreviewed game${unrev === 1 ? "" : "s"}</button> <span class="small dim">one AI call each, in the background</span>` : ""}
+    ${L.error ? `<span class="bad small">${esc(L.error)}</span>` : ""}</div>`;
+  $("#h-pb").innerHTML = h;
+  $("#h-pb").querySelectorAll(".lesson[data-key]").forEach(el => el.onclick = () => el.dataset.key && openMatch(el.dataset.key));
+  const u = $("#pb-update"); if (u) u.onclick = () => post("/api/playbook", {action: "update"}).then(() => { u.textContent = "Updating…"; u.disabled = true; });
+  const r = $("#pb-reset"); if (r) r.onclick = () => confirm("Start the playbook over? Your lessons are kept, and the next update writes a fresh one.") && post("/api/playbook", {action: "reset"}).then(loadHistory);
+  const b = $("#pb-backlog"); if (b) b.onclick = () => post("/api/review/backlog", {limit: 10}).then(r => { b.textContent = `Reviewing ${r.n}…`; b.disabled = true; });
 }
 function drawGames() {
   const q = ($("#h-q").value || "").toLowerCase(), res = $("#h-res").value;
@@ -850,6 +1084,7 @@ function healthChart(hp) {
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:140px"><polyline fill="none" stroke="#5fb0ff" stroke-width="2.5" points="${line("me")}"/><polyline fill="none" stroke="#ff8a4c" stroke-width="2.5" points="${line("them")}"/></svg>
     <div class="small dim"><span style="color:#5fb0ff">━</span> you <span style="color:#ff8a4c">━</span> opponent · health + armor at each turn</div>`;
 }
+let MATCH_OPEN = null;
 function openMatch(key) {
   fetch("/api/match?key=" + encodeURIComponent(key)).then(r => r.json()).then(g => {
     if (g.error) return;
@@ -867,8 +1102,10 @@ function openMatch(key) {
       ${(g.advice || []).length ? `<h2 style="margin-top:12px">Advice</h2>${g.advice.map(a => `<div class="small" style="margin:4px 0"><span class="dim">T${a.turn}</span> ${esc(a.do)} <span class="${a.rate >= .6 ? "ok" : "bad"}">· followed ${Math.round(100 * a.rate)}%</span></div>`).join("")}` : ""}
       <h2 style="margin-top:12px">Review</h2>
       ${rv ? ["result", "key", "mistakes", "good", "lesson"].map(k => rv[k] ? `<div class="small" style="margin:5px 0"><b class="dim">${k.toUpperCase()}</b> ${esc(rv[k])}</div>` : "").join("") :
-        `<button class="primary" id="m-review">Review this game with the AI</button> <span class="small dim">The answer appears in the Live tab's Advice box and is saved here.</span>`}`);
-    const b = $("#m-review"); if (b) b.onclick = () => post("/api/review", {key: g.key}).then(() => { b.textContent = "Reviewing… (see Live)"; b.disabled = true; });
+        g.review && (g.review.status === "queued" || g.review.status === "thinking") ? `<div class="thinking small">Reviewing… (about half a minute)</div>` :
+        `<button class="primary" id="m-review">Review this game with the AI</button> <span class="small dim">Takes about half a minute; the lesson goes into your playbook.</span>`}`);
+    MATCH_OPEN = g.key;
+    const b = $("#m-review"); if (b) b.onclick = () => post("/api/review", {key: g.key}).then(() => { b.outerHTML = `<div class="thinking small">Reviewing… (about half a minute)</div>`; });
     $("#modal .modal > div").style.width = "min(860px, 94vw)";
   });
 }
@@ -1045,50 +1282,67 @@ function loadMeta(force) {
     metaReady = true;
     $("#m-cls").innerHTML = `<option value="">All classes</option>` + CLASS_LIST.map(c => `<option value="${c}">${CLASS_LABEL[c]}</option>`).join("");
     for (const id of ["m-cls", "m-sort", "m-dust"]) $("#" + id).onchange = renderMeta;
+    $("#m-q").oninput = renderMeta;
     $("#m-fmt").onchange = () => loadMeta();
     $("#m-refresh").onclick = () => { $("#m-refresh").textContent = "Refreshing…"; post("/api/meta/refresh", {fmt: $("#m-fmt").value}).then(r => { $("#m-refresh").textContent = "Refresh"; if (!r.ok) alert(r.error); loadMeta(); }); };
+    $("#m-advise").onclick = () => post("/api/meta/advise", {fmt: $("#m-fmt").value}).then(r => { if (!r.ok) return alert(r.error); REPORTS[r.key] = {status: "queued"}; renderMetaAdvice(); });
   }
   $("#m-note").textContent = "Loading…";
-  fetch("/api/meta?fmt=" + $("#m-fmt").value).then(r => r.json()).then(d => { META = d; renderMeta(); openFromUrl("meta", "#m-table tr[data-id]"); });
+  fetch("/api/meta?fmt=" + $("#m-fmt").value).then(r => r.json()).then(d => { META = d; if (d.advice && d.advice.status) REPORTS["metaadvice:" + $("#m-fmt").value] = d.advice; renderMeta(); renderMetaAdvice(); openFromUrl("meta", "#m-grid .mtile"); });
+}
+function renderMetaAdvice() {
+  const r = REPORTS["metaadvice:" + $("#m-fmt").value], el = $("#m-advice");
+  if (!r || !r.status) { el.innerHTML = ""; return; }
+  if (r.status === "queued" || r.status === "thinking") { el.innerHTML = `<div class="aibox"><div class="thinking">Thinking about which deck suits you… (about half a minute)</div></div>`; return; }
+  if (r.status === "error") { el.innerHTML = `<div class="aibox bad">${esc(r.error)}</div>`; return; }
+  const a = r.answer || {};
+  el.innerHTML = `<div class="aibox"><div class="small dim">Which ${esc($("#m-fmt").value)} deck to build · ${esc(r.at || "")}${r.provider ? " · " + esc(r.provider) : ""}</div>
+    ${a.do ? `<div class="aido">${esc(a.do)}</div>` : ""}${["why", "craft", "watch", "next"].map(k => (a[k] || r[k]) ? `<div class="row small"><b class="dim">${k.toUpperCase()}</b> ${esc(a[k] || r[k])}</div>` : "").join("")}</div>`;
 }
 function renderMeta() {
   const d = META || {};
-  if (d.error && !(d.archetypes || []).length) { $("#m-note").innerHTML = `<span class="bad">${esc(d.error)}</span>`; $("#m-table").innerHTML = ""; return; }
-  const cls = $("#m-cls").value, sort = $("#m-sort").value, dl = $("#m-dust").value;
-  let rows = (d.archetypes || []).filter(g => !cls || g.cls === cls);
-  const pick = g => { // the deck of this archetype to show, given the cost filter
-    let ds = g.decks;
-    if (dl === "0") ds = ds.filter(r => r.dust === 0);
-    else if (dl === "mine") ds = ds.filter(r => r.craftable);
-    else if (dl) ds = ds.filter(r => r.dust <= +dl);
-    return ds[0];
-  };
+  if (d.error && !(d.archetypes || []).length) { $("#m-note").innerHTML = `<span class="bad">${esc(d.error)}</span>`; $("#m-grid").innerHTML = ""; return; }
+  const cls = $("#m-cls").value, sort = $("#m-sort").value, dl = $("#m-dust").value, q = $("#m-q").value.toLowerCase().trim();
+  let rows = (d.archetypes || []).filter(g => (!cls || g.cls === cls) && (!q || g.archetype.toLowerCase().includes(q) || g.decks.some(r => (r.key_cards || []).some(k => k.name.toLowerCase().includes(q)))));
+  const pick = g => { let ds = g.decks;
+    if (dl === "0") ds = ds.filter(r => r.dust === 0); else if (dl === "mine") ds = ds.filter(r => r.craftable); else if (dl) ds = ds.filter(r => r.dust <= +dl);
+    return ds[0]; };
   rows = rows.map(g => ({...g, show: pick(g)})).filter(g => g.show);
-  const key = {score: g => -g.show.score, wr: g => -(g.field_win_rate ?? g.show.win_rate), share: g => -g.share, dust: g => g.show.dust}[sort];
+  const key = {score: g => -g.show.score, wr: g => -(g.field_win_rate ?? g.show.win_rate), share: g => -g.share, dust: g => g.show.dust,
+               owned: g => -g.show.owned_pct, you: g => -((g.you_vs || {}).pct ?? -1)}[sort];
   rows.sort((a, b) => key(a) - key(b));
+  $("#m-title").textContent = "Meta decks · " + $("#m-fmt").value;
   $("#m-note").innerHTML = `${rows.length} archetypes · ${esc(d.source || "")} · data from ${d.as_of ? new Date(d.as_of).toLocaleString() : "?"} · you have <span class="priv">${d.dust ?? "?"}</span> dust`;
-  $("#m-table").innerHTML = `<tr><th>Deck</th><th>Class</th><th class="num" title="The archetype's win rate against the current field (its matchups weighted by how often each opponent is played). Best measure of strength.">Vs field</th><th class="num" title="This list's own win rate">This list</th><th class="num">Played</th><th class="num">You own</th><th class="num">Dust to build</th></tr>` +
-    rows.map(g => { const r = g.show; return `<tr data-id="${esc(r.id)}" style="cursor:pointer">
-      <td><b>${esc(g.archetype)}</b>${g.decks.length > 1 ? ` <span class="dim small">${g.decks.length} lists</span>` : ""}</td><td>${esc(CLASS_LABEL[g.cls] || g.cls)}</td>
-      <td class="num ${g.field_win_rate >= 52 ? "ok" : g.field_win_rate != null && g.field_win_rate < 48 ? "bad" : ""}"><b>${g.field_win_rate != null ? g.field_win_rate.toFixed(1) + "%" : "–"}</b></td>
-      <td class="num dim">${r.win_rate.toFixed(1)}%</td><td class="num dim">${g.share}% · ${r.games.toLocaleString()} g</td>
-      <td class="num">${r.owned_pct}%</td><td class="num ${r.dust === 0 ? "ok" : r.craftable ? "" : "dim"}">${r.dust === 0 ? "ready ✓" : r.dust.toLocaleString()}</td></tr>`; }).join("");
-  $("#m-table").querySelectorAll("tr[data-id]").forEach(tr => tr.onclick = () => metaDeck(tr.dataset.id));
+  const mxw = 60, mnw = 40;
+  $("#m-grid").innerHTML = rows.map(g => { const r = g.show, wr = g.field_win_rate ?? r.win_rate;
+    return `<div class="mtile" data-id="${esc(r.id)}"><div class="art" ${imgs && r.cover ? `style="background-image:url('/art/${encodeURIComponent(r.cover)}')"` : ""}><span class="cls">${esc(CLASS_LABEL[g.cls] || g.cls)}</span>${r.dust === 0 ? `<span class="ready">ready ✓</span>` : ""}</div>
+      <div class="body"><div class="nm"><b>${esc(g.archetype)}</b><span class="wr ${wr >= 52 ? "won" : wr < 48 ? "lost" : ""}">${wr.toFixed(1)}%</span></div>
+      <div class="bar" style="margin:6px 0"><i style="width:${Math.max(0, Math.min(100, (wr - mnw) / (mxw - mnw) * 100))}%"></i></div>
+      <div class="small dim">${g.field_win_rate != null ? "vs the field" : "win rate"} · ${g.share}% of games · you own ${r.owned_pct}%${g.decks.length > 1 ? ` · ${g.decks.length} lists` : ""}</div>
+      <div class="small" style="margin-top:4px">${r.dust === 0 ? `<span class="ok">You can build it now</span>` : `<span class="${r.craftable ? "" : "bad"}">${r.dust.toLocaleString()} dust</span> to build`}${g.you_vs ? ` · you're <b class="${g.you_vs.pct >= 50 ? "won" : "lost"}">${g.you_vs.won}–${g.you_vs.lost}</b> vs it` : ""}${g.you_with ? ` · <b>${g.you_with.won}–${g.you_with.lost}</b> with it` : ""}</div>
+      <div class="small dim keyc">${(r.key_cards || []).map(k => `<span class="u" data-cid="${esc(k.card_id)}">${esc(k.name)}</span>`).join(", ")}</div></div></div>`; }).join("") || `<section class="dim">No decks match.</section>`;
+  $("#m-grid").querySelectorAll(".mtile").forEach(t => t.onclick = e => { if (!e.target.closest("[data-cid]")) metaDeck(t.dataset.id); });
 }
 function metaDeck(id) {
   fetch(`/api/meta/deck?fmt=${$("#m-fmt").value}&id=${encodeURIComponent(id)}`).then(r => r.json()).then(d => {
     if (d.error) return;
-    const a = d.analysis;
-    $("#m-deck").innerHTML = `<h2>${esc(d.name)} · ${esc(CLASS_LABEL[d.cls] || d.cls)}</h2>
-      <div class="small">${d.win_rate.toFixed(1)}% win rate over ${d.games.toLocaleString()} games · you own ${d.owned_pct}% · ${d.dust ? `<span class="bad">${d.dust.toLocaleString()} dust to finish</span>` : `<span class="ok">you can build it now</span>`}</div>
-      ${(() => { const g = (META.archetypes || []).find(x => x.archetype === d.name); return g && g.field_win_rate != null ? `<div class="small" style="margin-top:6px">Archetype: <b>${g.field_win_rate.toFixed(1)}%</b> vs the field · best vs ${g.best_matchups.map(m => `${esc(m.vs)} <span class="ok">${m.win_rate.toFixed(0)}%</span>`).join(", ")} · worst vs ${g.worst_matchups.map(m => `${esc(m.vs)} <span class="bad">${m.win_rate.toFixed(0)}%</span>`).join(", ")}</div>` : ""; })()}
-      <div class="filters" style="margin-top:8px"><button class="primary" id="m-open">Open in deck builder</button><button id="m-copy">Copy code</button></div>
-      <div class="curve">${a.curve.map(n => `<div style="height:${Math.round(100 * n / Math.max(1, ...a.curve))}%"><span>${n || ""}</span></div>`).join("")}</div>
+    const a = d.analysis, g = ((META || {}).archetypes || []).find(x => x.archetype === d.name) || {};
+    const mx = Math.max(1, ...a.curve);
+    modal(`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 style="margin:0;font-size:20px;text-transform:none;letter-spacing:0;color:var(--text)">${esc(d.name)}</h2>
+        <div class="small dim">${esc(CLASS_LABEL[d.cls] || d.cls)} · ${esc(d.fmt)} · this list ${d.win_rate.toFixed(1)}% over ${d.games.toLocaleString()} games</div></div><button onclick="$('#modal').innerHTML=''">×</button></div>
+      <div class="tiles" style="margin-top:12px">${g.field_win_rate != null ? `<div class="tile"><div class="v">${g.field_win_rate.toFixed(1)}%</div><div class="l">archetype vs field</div></div>` : ""}
+        <div class="tile"><div class="v">${d.owned_pct}%</div><div class="l">you own</div></div>
+        <div class="tile"><div class="v ${d.dust ? "bad" : "ok"}">${d.dust ? d.dust.toLocaleString() : "✓"}</div><div class="l">${d.dust ? "dust to finish" : "build it now"}</div></div>
+        ${g.you_vs ? `<div class="tile"><div class="v">${g.you_vs.won}–${g.you_vs.lost}</div><div class="l">you vs it</div></div>` : ""}</div>
+      ${g.best_matchups && g.best_matchups.length ? `<div class="small">Best vs ${g.best_matchups.map(m => `${esc(m.vs)} <span class="ok">${m.win_rate.toFixed(0)}%</span>`).join(", ")}<br>Worst vs ${g.worst_matchups.map(m => `${esc(m.vs)} <span class="bad">${m.win_rate.toFixed(0)}%</span>`).join(", ")}</div>` : ""}
+      <div class="filters" style="margin-top:10px"><button class="primary" id="m-open">Open in deck builder</button><button id="m-copy">Copy deck code</button></div>
+      <div class="curve" style="height:56px">${a.curve.map(n => `<div style="height:${Math.round(100 * n / mx)}%"><span>${n || ""}</span></div>`).join("")}</div>
       <div class="curvelbl"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7+</span></div>
-      <div style="margin-top:8px">${a.cards.map(c => `<div class="deckrow ${c.rarity}${c.owned < c.count ? " missing" : ""}" data-cid="${esc(c.card_id)}"><span class="c">${c.cost}</span><span class="n">${esc(c.name)}</span><span class="x">${c.count > 1 ? "×" + c.count : ""}${c.owned < c.count ? ` (have ${c.owned})` : ""}</span></div>`).join("")}</div>
-      ${d.missing.length ? `<h2 style="margin-top:10px">To craft</h2>${d.missing.map(m => `<div class="small" data-cid="${esc(m.card_id || "")}">${m.missing}× ${esc(m.name)} <span class="dim">${esc(m.rarity)} · ${m.dust}</span></div>`).join("")}` : ""}`;
+      <div class="grid" style="margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">${a.cards.map(c => `<div class="lc${c.owned < c.count ? " unowned" : ""}" data-cid="${esc(c.card_id)}">${imgs ? `<img loading="lazy" src="/img/${encodeURIComponent(c.card_id)}" alt="${esc(c.name)}">` : `<div class="txt"><b><span class="mana">${c.cost}</span> ${esc(c.name)}</b></div>`}${c.count > 1 ? `<span class="cnt">×${c.count}</span>` : ""}${c.owned < c.count ? `<span class="own">need ${c.count - c.owned}</span>` : ""}</div>`).join("")}</div>
+      ${d.missing.length ? `<h2 style="margin-top:12px">To craft</h2>${d.missing.map(m => `<div class="small" data-cid="${esc(m.card_id || "")}">${m.missing}× <span class="u">${esc(m.name)}</span> <span class="dim">${esc(m.rarity)} · ${m.dust} dust</span></div>`).join("")}` : ""}`);
+    $("#modal .modal > div").style.width = "min(980px, 95vw)";
     $("#m-copy").onclick = () => navigator.clipboard.writeText(`### ${d.name}\n${d.code}`).then(() => flash("#m-copy", "Copied!"), () => prompt("Deck code:", d.code));
-    $("#m-open").onclick = () => { DECK = {id: null, name: d.name, cls: d.cls, fmt: d.fmt, cards: d.cards}; document.querySelector('[data-tab="builder"]').click(); };
+    $("#m-open").onclick = () => { $("#modal").innerHTML = ""; DECK = {id: null, name: d.name, cls: d.cls, fmt: d.fmt, cards: d.cards}; document.querySelector('[data-tab="builder"]').click(); };
   });
 }
 
@@ -1375,7 +1629,7 @@ function connect() {
     else if (m.kind === "advice") { S.advice = m.data.advice; S.history = m.data.history; render(); }
     else if (m.kind === "history" && !$("#p-history").classList.contains("hidden")) loadHistory();
     else if (m.kind === "history" && !$("#p-decks").classList.contains("hidden")) loadDecks();
-    else if (m.kind === "report") { REPORTS[m.data.key] = m.data.report; if (m.data.key === "economy") renderGoldReport(); else if (String(m.data.key).startsWith("deckreview:")) renderDeckReport(); else if (m.data.key === reportKey) renderReport(); }
+    else if (m.kind === "report") { REPORTS[m.data.key] = m.data.report; if (m.data.key === "economy") renderGoldReport(); else if (String(m.data.key).startsWith("deckreview:")) renderDeckReport(); else if (String(m.data.key).startsWith("gamereview:")) { if (MATCH_OPEN && m.data.key === "gamereview:" + MATCH_OPEN && $("#modal").innerHTML && m.data.report.status === "done") openMatch(MATCH_OPEN); if (!$("#p-history").classList.contains("hidden")) loadHistory(); } else if (m.data.key === "playbook" && !$("#p-history").classList.contains("hidden")) loadHistory(); else if (String(m.data.key).startsWith("metaadvice:")) renderMetaAdvice(); else if (m.data.key === reportKey) renderReport(); }
     else if (m.kind === "economy" && !$("#p-gold").classList.contains("hidden")) loadGold();
     else if (m.kind === "collection" && !$("#p-collection").classList.contains("hidden")) loadCollection();
   };

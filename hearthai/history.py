@@ -41,6 +41,31 @@ def mulligan_kind(r: dict) -> str:
     return "kept all" if kept == off else "replaced all" if kept == 0 else "replaced some"
 
 
+CONCESSION_KINDS = ("dead on board", "far behind", "very early", "not clearly lost", "unknown")
+
+
+def concession_kind(g: dict) -> str:
+    """Why a concession made sense (or didn't), from the board when the game ended:
+    dead on board: their board, weapon and hero power kill you next turn and you have no Taunt;
+    far behind: they'd kill you in two turns while out-boarding you, or a big health and board gap;
+    very early: turn 3 or before; not clearly lost: none of these."""
+    f = g.get("final") or {}
+    if not f:
+        hp = (g.get("health") or [{}])[-1]
+        if not hp:
+            return "unknown"
+        f = {"me_hp": hp.get("me") or 0, "them_hp": hp.get("them") or 0}
+    if (g.get("turns") or f.get("round") or 99) <= 3:
+        return "very early"
+    if f.get("dead"):
+        return "dead on board"
+    me_hp, them_hp = f.get("me_hp") or 0, f.get("them_hp") or 0
+    sw, mp, tp = f.get("swing") or 0, f.get("me_power") or 0, f.get("them_power") or 0
+    if (sw and sw * 2 >= me_hp and tp > mp) or (them_hp - me_hp >= 15 and tp >= mp + 5):
+        return "far behind"
+    return "not clearly lost"
+
+
 def day(ts: float | None) -> str | None:
     return datetime.fromtimestamp(ts).strftime("%Y-%m-%d") if ts else None
 
@@ -82,20 +107,32 @@ def view(games: list[dict], playbook: list[dict]) -> dict:
                        for i in range((date.today() - start).days + 1)]
     # Concessions and game length
     conc = [g for g in done if g.get("conceded") == "me"]
+    kinds = [(g, concession_kind(g)) for g in conc]
     out["concessions"] = {"count": len(conc), "of": len(done),
-                          "at_full_health": sum(1 for g in conc if (g.get("health") or [{}])[-1].get("me", 0) >= 20)}
+                          "at_full_health": sum(1 for g in conc if (g.get("health") or [{}])[-1].get("me", 0) >= 20),
+                          "by": {k: sum(1 for _, x in kinds if x == k) for k in CONCESSION_KINDS},
+                          "doubtful": [{**summary(g), "final": g.get("final"), "hp": (g.get("health") or [{}])[-1]} for g, k in kinds
+                                       if k == "not clearly lost"][:8]}
     durs = [g["duration"] for g in done if g.get("duration")]
     out["avg_minutes"] = round(sum(durs) / len(durs) / 60, 1) if durs else None
     # Advice tracking: did you play what the turn advice named, and how did those games go?
     adv_rows = []
     for g in done:
-        a = g.get("advice") or []
+        # Mulligan advice is about what to keep, not what to play that turn: not checkable this way.
+        a = [x for x in g.get("advice") or [] if not str(x.get("label") or "").startswith("Mulligan")
+             and not str(x.get("do") or "").lower().startswith(("keep", "mulligan", "replace"))]
         if a:
             rate = sum(x["rate"] for x in a) / len(a)
             adv_rows.append((g, rate))
     out["advice"] = {"games": len(adv_rows),
                      "follow_rate": round(100 * sum(r for _, r in adv_rows) / len(adv_rows)) if adv_rows else None,
-                     "followed": rec([g for g, r in adv_rows if r >= 0.6]), "ignored": rec([g for g, r in adv_rows if r < 0.6])}
+                     "followed": rec([g for g, r in adv_rows if r >= 0.6]), "ignored": rec([g for g, r in adv_rows if r < 0.6]),
+                     "steps": sum(len(g.get("advice") or []) for g, _ in adv_rows),
+                     "deviations": [{"key": g["key"], "turn": a.get("turn"), "do": a.get("do"), "played": a.get("played"),
+                                     "rate": a.get("rate"), "result": g.get("result"), "vs": g.get("opp_archetype") or g.get("opp_class")}
+                                    for g, _ in adv_rows for a in (g.get("advice") or []) if (a.get("rate") or 0) < 0.5
+                                    and not str(a.get("label") or "").startswith("Mulligan")
+                                    and not str(a.get("do") or "").lower().startswith(("keep", "mulligan", "replace"))][:8]}
     out["insights"] = insights(out)
     out["playbook"] = playbook[:20]
     out["games"] = [summary(g) for g in games]
@@ -123,8 +160,9 @@ def insights(v: dict) -> list[str]:
         out.append(f"When you follow the advice you're {a['followed']['won']}-{a['followed']['lost']}; when you don't, "
                    f"{a['ignored']['won']}-{a['ignored']['lost']}.")
     c = v["concessions"]
-    if c["count"] and c["at_full_health"]:
-        out.append(f"{c['at_full_health']} of your {c['count']} concessions were at 20+ health: check the board before giving up.")
+    nc = (c.get("by") or {}).get("not clearly lost", 0)
+    if nc:
+        out.append(f"{nc} of your {c['count']} concessions weren't clearly lost: check their real damage next turn before giving up.")
     st = v["streak"]
     if st["count"] >= 3:
         out.append(f"You're on a {st['count']}-game {'winning' if st['kind'] == 'WON' else 'losing'} streak.")

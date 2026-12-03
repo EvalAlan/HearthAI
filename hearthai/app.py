@@ -39,7 +39,7 @@ DEFAULTS = {
     "auto": True,                 # ask the AI automatically at each decision
     "mode": "normal",             # learn (explains as it goes), normal, quiet (short, for experienced players)
     "triggers": {"mulligan": True, "turn": True, "choice": True},
-    "auto_review": False,         # review every finished game automatically
+    "auto_review": True,          # review every finished game automatically (feeds the playbook)
     "knowledge_dir": str(ROOT / "knowledge"),
     "timeout": 90,
     "hard_effort": "medium",      # lethal or a deadly swing back
@@ -180,6 +180,8 @@ class App:
         self._opp_deck = (None, None)       # (key of shown cards, identify result)
         self.side_q: deque = deque()
         self.side_cv = threading.Condition()
+        from .learning import Learning
+        self.learning = Learning(self)
 
     # ---- logs -----------------------------------------------------------------------------------
     def _log_dir(self) -> Path | None:
@@ -251,7 +253,12 @@ class App:
         g = self.power.game
         if self.interrupted or g is None or g.over or g.me is None or self.fixed_dir:
             return
-        if time.time() - self.last_power < self.cfg.get("interrupt_seconds", 20) or self._hs_pid():
+        try:
+            old_file = time.time() - (self.follower.dir / "Power.log").stat().st_mtime > 900 if self.follower.dir else False
+        except OSError:
+            old_file = False
+        # last_power is "now" right after a restart reads the log; an old log file says it's been over for a while.
+        if (time.time() - self.last_power < self.cfg.get("interrupt_seconds", 20) and not old_file) or self._hs_pid():
             return
         self.interrupted = True
         log.info("Hearthstone closed during a game (%s)", self.game_key(g))
@@ -309,7 +316,11 @@ class App:
         opp = self.opponent_deck(g, snap)
         if opp and read:
             read["opponent_deck"] = opp
-            read.setdefault("notes", []).append(f"Opponent looks like {opp['archetype']} ({opp['matched']} of {opp['shown']} cards match)")
+        if read:
+            try:
+                read["past"] = self.opponent_history(g, snap, opp)
+            except Exception:
+                log.exception("opponent history failed")
         status = "over" if snap.get("over") else "interrupted" if self.interrupted else "game"
         with self.lock:
             self.state = {"status": status, "key": self.game_key(g),
@@ -317,6 +328,39 @@ class App:
         self.hub.publish("state", self.full())
         if advise and not self.catching_up and not snap.get("over") and not self.interrupted:
             self.maybe_advise(g, snap, read, tracker)
+
+    def opponent_history(self, g, snap: dict, opp: dict | None) -> dict | None:
+        """Your earlier games against this player (by BattleTag) and against this deck: record, what they played."""
+        them = snap.get("them") or {}
+        name = them.get("name") or ""
+        arch = (opp or {}).get("archetype")
+        key = (self.game_key(g), name, arch)
+        if getattr(self, "_past", (None,))[0] == key:
+            return self._past[1]
+        games = [x for x in self.store.games(2000) if x.get("key") != self.game_key(g) and x.get("result") in ("WON", "LOST", "TIED")]
+        out: dict = {}
+        if name and "UNKNOWN" not in name.upper() and not them.get("ai"):
+            same = [x for x in games if x.get("opp_name") == name]
+            if same:
+                from .history import rec
+                out["player"] = {"name": name, **rec(same), "games": [
+                    {"key": x["key"], "started": x.get("started"), "result": x.get("result"), "deck": x.get("opp_archetype") or x.get("opp_class"),
+                     "cards": sorted({p.get("name") for p in x.get("opp_played") or [] if p.get("name") and p.get("name") != "?"})[:25]}
+                    for x in same[:5]]}
+        if arch:
+            vs = [x for x in games if x.get("opp_archetype") == arch]
+            if vs:
+                from collections import Counter
+                from .history import rec
+                seen = {p.get("name") for p in (snap.get("played") or {}).get("them", [])}
+                cnt = Counter(n for x in vs for n in {p.get("name") for p in x.get("opp_played") or []
+                                                     if p.get("card_id") and self.db.get(p["card_id"]).get("collectible")} if n not in seen)
+                ids = {p.get("name"): p.get("card_id") for x in vs for p in x.get("opp_played") or [] if p.get("card_id")}
+                out["deck"] = {"archetype": arch, **rec(vs),
+                               "likely": [{"name": n, "games": k, "card_id": ids.get(n)} for n, k in cnt.most_common(10)]}
+        res = out or None
+        self._past = (key, res)
+        return res
 
     def opponent_deck(self, g, snap: dict) -> dict | None:
         """Name the opponent's meta archetype from the cards they've played (cached until they show more)."""
@@ -521,7 +565,16 @@ class App:
         if opp:
             lines.append(f"OPPONENT'S LIKELY DECK: {opp['archetype']} (HSReplay meta; {opp['matched']} of {opp['shown']} shown cards match). "
                          f"Cards that deck also runs: {', '.join(opp['likely_cards'][:15])}")
-        pb = self.playbook_text()
+        past = (read or {}).get("past") or {}
+        if past.get("player"):
+            pl = past["player"]
+            lines.append(f"YOU'VE PLAYED THIS OPPONENT BEFORE: {pl['won']}-{pl['lost']}; " + "; ".join(
+                f"{x['result'].lower()} vs their {x['deck']} ({', '.join(x['cards'][:10])})" for x in pl["games"][:3]))
+        if past.get("deck") and past["deck"]["games"] >= 2:
+            dk = past["deck"]
+            lines.append(f"YOUR RECORD VS {dk['archetype']}: {dk['won']}-{dk['lost']}" + (
+                "; in your games it also played: " + ", ".join(f"{x['name']} ({x['games']})" for x in dk["likely"][:8]) if dk["likely"] else ""))
+        pb = self.playbook_text(prompts.game_prompt(snap, read, lines) + " " + (self.queued_deck or {}).get("name", ""))
         prefix = [self.deck_plan_text(tracker), pb]
         prompt = prompts.game_prompt(snap, read, lines, prefix=prefix)
         kw = self.keywords.explain(prompt, snap.get("me", {}).get("class", ""))
@@ -600,10 +653,6 @@ class App:
                 # Which of your cards the advice told you to use (skipping "don't play X").
                 ctx["named"] = [n for n in job.context["cards"] if n.lower() in do
                                 and f"don't {n.lower()}" not in do and f"not {n.lower()}" not in do]
-            if job.kind == "review" and job.context.get("review"):
-                self.store.save_report(f"gamereview:{job.context['review']}", "gamereview",
-                                       json.dumps({"answer": adv["answer"], "raw": text, "at": time.strftime("%Y-%m-%d %H:%M")}))
-                self.add_lesson(job.context["review"], adv["answer"])
         except llm.Cancelled:
             adv.update(status="superseded", seconds=round(time.time() - t0, 1))
         except Exception as e:
@@ -656,17 +705,19 @@ class App:
                 ent = g.e(p.entity)
                 cid = p.card_id or (ent.card_id if ent else "")
                 if cid:
-                    played_by_turn.setdefault(p.turn, set()).add(self.db.name(cid).lower())
+                    played_by_turn.setdefault(p.turn, set()).add(self.db.name(cid))
         out = []
         for h in reversed(list(self.history)):
             c = h.get("context") or {}
             if c.get("game") != key or h.get("status") != "done" or h.get("kind") != "game" or not c.get("named"):
                 continue
             named = c["named"]
-            done = played_by_turn.get(c.get("turn"), set())
+            names = played_by_turn.get(c.get("turn"), set())
+            done = {n.lower() for n in names}
             hit = [n for n in named if n.lower() in done]
             out.append({"turn": (int(c.get("turn") or 0) + 1) // 2, "label": h.get("label"),
                         "do": (h.get("answer") or {}).get("do", ""), "named": named, "followed": hit,
+                        "played": sorted(names),
                         "rate": round(len(hit) / len(named), 2)})
         return out
 
@@ -762,6 +813,7 @@ class App:
                        them.get("class") or "", [p["card_id"] for p in snap["played"]["them"] if p.get("card_id")]),
                    "advice": self.adherence(key, g) if not backfill else [],
                    "conceded": "me" if g.conceded == g.me else "them" if g.conceded is not None else None}
+            row["final"] = self._final_state(snap)
             if unfinished:
                 row["result"] = "UNFINISHED"
             if orig is not None:
@@ -792,6 +844,20 @@ class App:
                 self.review(key)
         except Exception:
             log.exception("saving the game failed")
+
+    @staticmethod
+    def _final_state(snap: dict) -> dict:
+        """The board when the game ended (for the concession breakdown): health, board power, cards in hand."""
+        me, them = snap.get("me") or {}, snap.get("them") or {}
+        power = lambda sd: sum(m.get("attack", 0) for m in sd.get("board") or [])
+        try:
+            sw = analysis.their_swing(snap)
+        except Exception:
+            sw = {}
+        return {"me_hp": (me.get("health") or 0) + (me.get("armor") or 0), "them_hp": (them.get("health") or 0) + (them.get("armor") or 0),
+                "me_power": power(me), "them_power": power(them), "me_minions": len(me.get("board") or []),
+                "them_minions": len(them.get("board") or []), "me_hand": me.get("hand_count"), "them_hand": them.get("hand_count"),
+                "swing": sw.get("damage"), "dead": bool(sw.get("danger")), "round": snap.get("round")}
 
     def backfill(self) -> int:
         """Save games from older Hearthstone sessions (their Power.log files) that aren't in the history yet."""
@@ -853,27 +919,25 @@ class App:
         adv = g.get("advice") or []
         if adv:
             lines.append("Advice given: " + " | ".join(f"T{a['turn']}: {a['do']} (followed {int(100 * a['rate'])}%)" for a in adv[:10]))
-        self.submit(Job(("review", key), "review", f"Review: {g.get('my_class')} vs {g.get('opp_class')}", "\n".join(lines),
-                        prompts.REVIEW_SYSTEM, {"review": key}))
+        self.submit_side(f"gamereview:{key}", f"Review: {g.get('my_class')} vs {g.get('opp_class')}", "\n".join(lines),
+                         prompts.REVIEW_SYSTEM, {"review": key})
 
-    # ---- playbook: lessons from game reviews ------------------------------------------------------
-    def add_lesson(self, key: str, ans: dict) -> None:
-        lesson = (ans.get("lesson") or "").strip()
-        result = (ans.get("result") or "").strip()
-        if not lesson:
-            return
-        book = self.store.get("playbook") or []
-        book = [b for b in book if b.get("game") != key]
-        g = self.store.game(key) or {}
-        book.insert(0, {"game": key, "lesson": lesson, "verdict": result.split()[0].strip(".:,").upper() if result else "",
-                        "class": g.get("my_class"), "vs": g.get("opp_class"), "result": g.get("result"), "at": time.time()})
-        self.store.put("playbook", book[:60])
-        self.hub.publish("history", {"playbook": True})
+    def unreviewed(self) -> list[str]:
+        """Finished games with a timeline and no review yet, newest first."""
+        with self.store.lock:
+            done = {r[0] for r in self.store.db.execute("SELECT key FROM reports WHERE key LIKE 'gamereview:%'")}
+        return [g["key"] for g in self.store.games(500) if g.get("result") in ("WON", "LOST") and g.get("timeline")
+                and f"gamereview:{g['key']}" not in done]
 
-    def playbook_text(self) -> str:
-        """Lessons from misplays (not bad draws), newest first: added to game advice."""
-        book = [b for b in (self.store.get("playbook") or []) if b.get("verdict") == "MISPLAY"][:8]
-        return ("PLAYBOOK (lessons from this player's own reviewed games):\n" + "\n".join(f"- {b['lesson']}" for b in book)) if book else ""
+    def review_backlog(self, limit: int = 10) -> int:
+        keys = self.unreviewed()[:limit]
+        for k in keys:
+            self.review(k)
+        return len(keys)
+
+    # ---- playbook: see learning.py ----------------------------------------------------------------
+    def playbook_text(self, prompt: str = "") -> str:
+        return self.learning.prompt_text("game", prompt)
 
     def deck_plan_text(self, tracker: dict | None) -> str:
         """The researched game plan for the deck you're playing (see deck_brief), if there is one."""
@@ -1115,6 +1179,10 @@ class App:
                     b = job.context["brief"]
                     self.store.put(f"deckbrief:{b['code']}", {"text": text.strip(), "archetype": b.get("archetype"),
                                                               "at": time.time()})
+                if job.context.get("review"):
+                    self.learning.add_review(job.context["review"], rep["answer"])
+                if job.context.get("playbook"):
+                    self.learning.finish(rep, job.context["playbook"]["through"])
                 if job.context.get("build"):
                     b = job.context["build"]
                     rep["build"] = autobuild.parse(self.lib, text, b["cls"], b["fmt"])
@@ -1161,13 +1229,18 @@ class App:
         prompt, ctx = autobuild.build_prompt(self.lib, {**params, "learning": params.get("learning", self.cfg.get("mode") == "learn"),
                                                          "meta": ref})
         key = f"build:{ctx['cls']}:{ctx['fmt']}"
+        prompt = self._with_playbook(prompt)
         self.submit_side(key, f"AI build: {ctx['fmt']} {ctx['cls'].title()}", prompt, autobuild.BUILD_SYSTEM,
                          {"build": {"cls": ctx["cls"], "fmt": ctx["fmt"]}})
         return key
 
+    def _with_playbook(self, prompt: str) -> str:
+        pb = self.learning.prompt_text("deck", prompt)
+        return (pb + "\n\n" + prompt) if pb else prompt
+
     def ai_review(self, deck: dict) -> str:
         key = f"review:{deck.get('id') or deck.get('name') or 'deck'}"
-        self.submit_side(key, f"Deck review: {deck.get('name', '')}", autobuild.review_prompt(self.lib, deck),
+        self.submit_side(key, f"Deck review: {deck.get('name', '')}", self._with_playbook(autobuild.review_prompt(self.lib, deck)),
                          autobuild.REVIEW_SYSTEM)
         return key
 
@@ -1178,7 +1251,7 @@ class App:
         if not d:
             raise ValueError("no such deck")
         key = f"deckreview:{deck_id}"
-        self.submit_side(key, f"Deck review: {d['name']}", mydecks.review_prompt(self.lib, d), autobuild.REVIEW_SYSTEM)
+        self.submit_side(key, f"Deck review: {d['name']}", self._with_playbook(mydecks.review_prompt(self.lib, d)), autobuild.REVIEW_SYSTEM)
         return key
 
     def _on_account(self) -> None:
@@ -1222,6 +1295,70 @@ class App:
         note = ("Decks the player can play now: " + ", ".join(f"{d['name']} ({d['cls'].title()})" for d in ready)) if ready else ""
         self.submit_side("economy", "Gold & rewards plan", self.economy.plan_prompt(v, note), PLAN_SYSTEM)
         return "economy"
+
+    META_SYSTEM = """You are a Hearthstone coach helping a free-to-play player choose which meta deck to build and play next.
+You get the meta (archetypes with their win rate against the current field, play share, how much of each the player
+owns and the dust it costs them), the player's dust, their own record with and against these decks, and their
+playbook. Weigh strength against cost: a deck they can build now beats a slightly stronger one that needs thousands
+of dust. Name decks exactly as listed. Answer in these lines:
+DO: the deck to play now, and the one to build toward (with the dust)
+WHY: why, at most two sentences, with the numbers that matter
+CRAFT: the cards to craft first, in order, with dust, or "nothing yet"
+WATCH: the matchups to expect trouble from and one thing to know about playing the deck
+NEXT: what to do after that (a second deck, saving dust, or packs)"""
+
+    def meta_view(self, fmt: str = "Standard", force: bool = False) -> dict:
+        """Meta decks plus your own record against each archetype (from History) and the saved AI advice."""
+        v = self.meta.view(fmt, force=force)
+        from .history import rec
+        games = [g for g in self.store.games(3000) if g.get("result") in ("WON", "LOST")]
+        vs: dict = {}
+        for g in games:
+            if g.get("opp_archetype"):
+                vs.setdefault(g["opp_archetype"], []).append(g)
+        mine: dict = {}
+        try:
+            from . import mydecks
+            for d in mydecks.listing(self.store, self.lib):
+                if d["games"] and d["fmt"] == fmt:
+                    code = next((x["code"] for x in self.store.decks() if x["deck_id"] == d["id"]), None) or next(
+                        (g.get("deck_code") for g in games if g.get("deck_id") == d["id"] and g.get("deck_code")), None)
+                    if not code:
+                        continue
+                    deck = self.lib.from_code(code)
+                    arch = self.meta.which_archetype({int(k): n for k, n in deck["cards"].items()}, deck["cls"], fmt)
+                    if arch:
+                        m = mine.setdefault(arch, {"won": 0, "lost": 0})
+                        m["won"] += d["won"]
+                        m["lost"] += d["lost"]
+        except Exception:
+            log.exception("own archetypes failed")
+        for g in v.get("archetypes", []):
+            r = rec(vs.get(g["archetype"], []))
+            g["you_vs"] = r if r["games"] else None
+            g["you_with"] = mine.get(g["archetype"])
+        v["advice"] = self.report(f"metaadvice:{fmt}")
+        return v
+
+    def meta_advice(self, fmt: str = "Standard") -> str:
+        v = self.meta_view(fmt)
+        L = [f"FORMAT: {fmt}. The player has {self.lib.coll.dust if self.lib.coll.dust is not None else '?'} dust.", "",
+             "META (archetype | win rate vs field | share | owned | dust to build | their record with / against it):"]
+        for g in v.get("archetypes", [])[:30]:
+            b = g["best"]
+            cheap = g["cheapest"]
+            L.append(f"- {g['archetype']} ({g['cls'].title()}) | {g['field_win_rate'] if g['field_win_rate'] is not None else round(g['win_rate'], 1)}% "
+                     f"| {g['share']}% | own {b['owned_pct']}% | {b['dust']} dust" + (f" (cheapest list {cheap['dust']})" if cheap["dust"] < b["dust"] else "")
+                     + (f" | with: {g['you_with']['won']}-{g['you_with']['lost']}" if g.get("you_with") else "")
+                     + (f" | vs: {g['you_vs']['won']}-{g['you_vs']['lost']}" if g.get("you_vs") else "")
+                     + (f" | missing: {', '.join(m['name'] for m in self.meta.price(next(d for d in self.meta.decks(fmt)['decks'] if d['id'] == b['id']))['missing'][:6])}" if b["dust"] else ""))
+        ready = self.decks_ready()
+        if ready:
+            L.append("\nDECKS THEY CAN PLAY NOW: " + ", ".join(f"{d['name']} ({d['source']})" for d in ready))
+        prompt = self._with_playbook("\n".join(L))
+        key = f"metaadvice:{fmt}"
+        self.submit_side(key, f"Which {fmt} deck to build", prompt, self.META_SYSTEM)
+        return key
 
     def collection_view(self) -> dict:
         return {**self.collection.view(self.lib.standard), "set_names": {s["set"]: s["name"] for s in self.lib.sets()}}

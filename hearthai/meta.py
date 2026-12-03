@@ -124,7 +124,8 @@ class Meta:
                 continue
             p = self.price(d)
             row = {k: d[k] for k in ("id", "cls", "archetype", "games", "win_rate", "turns")}
-            row.update(p, size=sum(d["cards"].values()), craftable=p["dust"] <= my_dust)
+            row.update(p, size=sum(d["cards"].values()), craftable=p["dust"] <= my_dust, cover=self.cover(d["cards"]),
+                       key_cards=self.key_cards(d["cards"]))
             # Best for you: win rate above 50 counts, scaled down by how much of your dust it needs.
             row["score"] = round((d["win_rate"] - 45) * (1 + min(d["games"], 5000) / 5000) / (1 + p["dust"] / 1600), 2)
             g = groups.setdefault(d["archetype"], {"archetype": d["archetype"], "cls": d["cls"], "games": 0, "decks": []})
@@ -158,6 +159,25 @@ class Meta:
         out.sort(key=lambda g: -g["best"]["score"])
         return {"format": fmt, "as_of": data.get("as_of"), "fetched": data.get("at"), "error": data.get("error"),
                 "dust": self.lib.coll.dust, "archetypes": out, "source": "HSReplay.net, ranked Bronze to Gold, current patch"}
+
+    def cover(self, cards: dict) -> str | None:
+        """A deck's picture: its most expensive legendary minion (else legendary, else priciest card)."""
+        best = None
+        for dbf in cards:
+            c = self.lib.db.dbf(int(dbf))
+            if c:
+                k = (c.get("rarity") == "LEGENDARY", c.get("type") == "MINION", c.get("cost", 0))
+                if best is None or k > best[0]:
+                    best = (k, c.get("id"))
+        return best[1] if best else None
+
+    def key_cards(self, cards: dict, n: int = 3) -> list[dict]:
+        """The cards that define a list: legendaries and epics first, then the most expensive."""
+        rank = {"LEGENDARY": 0, "EPIC": 1, "RARE": 2}
+        cs = [self.lib.db.dbf(int(d)) for d in cards]
+        cs = [c for c in cs if c]
+        cs.sort(key=lambda c: (rank.get(c.get("rarity"), 3), -c.get("cost", 0)))
+        return [{"name": c["name"], "card_id": c["id"]} for c in cs[:n]]
 
     def deck(self, fmt: str, deck_id: str) -> dict | None:
         """A meta deck as a builder deck (with its code and pricing)."""
@@ -321,4 +341,4 @@ class Meta:
         d, names = best[1], best[2]
         rest = sorted(names - shown, key=lambda n: (self.lib.db.collectible(n).get("cost", 0), n))
         return {"archetype": d["archetype"], "matched": best[0][0], "shown": len(shown), "win_rate": d["win_rate"],
-                "likely_cards": rest[:20]}
+                "likely_cards": rest[:20], "likely_ids": [self.lib.db.collectible(n).get("id") for n in rest[:20]]}

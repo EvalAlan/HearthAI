@@ -46,7 +46,7 @@ class Store:
         self.db.executescript(SCHEMA)
         have = {r[1] for r in self.db.execute("PRAGMA table_info(games)")}
         for col, typ in (("timeline", "TEXT"), ("health", "TEXT"), ("opp_archetype", "TEXT"), ("duration", "INTEGER"),
-                         ("advice", "TEXT"), ("conceded", "TEXT"), ("session", "TEXT")):
+                         ("advice", "TEXT"), ("conceded", "TEXT"), ("session", "TEXT"), ("final", "TEXT")):
             if col not in have:
                 self.db.execute(f"ALTER TABLE games ADD COLUMN {col} {typ}")
         self.db.commit()
@@ -55,7 +55,7 @@ class Store:
         cols = ["key", "started", "ended", "game_type", "format", "my_class", "my_hero", "opp_class", "opp_hero",
                 "opp_name", "opp_ai", "deck_name", "deck_code", "deck_id", "first", "result", "turns", "mulligan",
                 "my_played", "opp_played", "rank", "timeline", "health", "opp_archetype", "duration", "advice",
-                "conceded", "session"]
+                "conceded", "session", "final"]
         vals = [json.dumps(row[c]) if isinstance(row.get(c), (list, dict)) else row.get(c) for c in cols]
         with self.lock:
             self.db.execute(f"INSERT INTO games ({','.join(cols)}) VALUES ({','.join('?' * len(cols))}) "
@@ -83,7 +83,7 @@ class Store:
             rows = [dict(r) for r in self.db.execute("SELECT * FROM games ORDER BY started DESC LIMIT ?", (limit,))]
         for r in rows:
             r["mode"] = modes.label(r.get("game_type"), r.get("format"))
-            for c in ("mulligan", "my_played", "opp_played", "timeline", "health", "advice"):
+            for c in ("mulligan", "my_played", "opp_played", "timeline", "health", "advice", "final"):
                 try:
                     r[c] = json.loads(r[c]) if r.get(c) else None
                 except ValueError:
