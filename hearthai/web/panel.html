@@ -264,7 +264,10 @@ table.rec td.num { white-space: nowrap; } table.rec td:first-child { max-width: 
 #home .homegrid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 #home .card2 { background: linear-gradient(180deg, rgba(255,255,255,.022), transparent 42%), var(--panel); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; }
 #home .card2 .more { margin-top: auto; padding-top: 10px; font-size: 13px; }
-.hq { margin-bottom: 6px; } .hpb { margin: 0; padding-left: 1.1em; font-size: 14px; } .hpb li { margin: 4px 0; }
+.hq { margin-bottom: 6px; }
+.pills { display: flex; gap: 4px; margin-top: 8px; } .pill2 { width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; cursor: pointer; }
+.pill2.w { background: rgba(118,209,142,.18); color: var(--good); } .pill2.l { background: rgba(255,122,107,.15); color: var(--bad); }
+body[data-idle] #advice { display: none; } .hpb { margin: 0; padding-left: 1.1em; font-size: 14px; } .hpb li { margin: 4px 0; }
 .hreview { font-size: 13px; margin-top: 8px; padding: 8px 10px; background: var(--panel2); border-radius: 10px; }
 .hready { display: flex; gap: 10px; align-items: center; padding: 5px; border-radius: 10px; cursor: pointer; } .hready:hover { background: var(--panel2); }
 .hready .art { width: 56px; height: 40px; border-radius: 8px; background: var(--panel2) center 35%/150% auto no-repeat; flex: none; box-shadow: 0 0 0 1px var(--line2); }
@@ -305,6 +308,9 @@ label.tog { white-space: nowrap; } #mode { max-width: 150px; } #provider { max-w
 .mtile .wr { font-weight: 750; } .mtile .keyc { margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aibox { margin-top: 12px; border: 1px solid var(--line2); border-radius: 12px; padding: 12px 16px; background: var(--panel2); }
 .aibox .aido { font-size: 17px; font-weight: 700; margin: 6px 0; } .aibox .row { margin: 5px 0; }
+.closest { display: grid; gap: 6px; } .cl { display: flex; gap: 10px; align-items: center; padding: 6px; border-radius: 10px; cursor: pointer; background: var(--panel2); }
+.cl:hover { box-shadow: 0 0 0 1px rgba(240,181,74,.45); } .cl .art { width: 64px; height: 44px; border-radius: 8px; background: var(--line) center 35%/150% auto no-repeat; flex: none; }
+aside td.num { white-space: nowrap; } #sets td:first-child { max-width: 150px; }
 /* playbook */
 .pbgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } @media (max-width: 1100px) { .pbgrid { grid-template-columns: 1fr; } }
 .pbcol { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
@@ -326,6 +332,9 @@ label.tog { white-space: nowrap; } #mode { max-width: 150px; } #provider { max-w
 .dkhead .art { width: 120px; height: 84px; border-radius: 12px; background: var(--panel2) center 35%/150% auto no-repeat; flex: none; box-shadow: 0 0 0 1px var(--line2), var(--shadow); }
 .dkhead h3 { margin: 0; font-size: 22px; } .dkhead .sub { color: var(--muted); font-size: 13px; }
 .lc .cnt { position: absolute; top: 4px; right: 6px; background: rgba(0,0,0,.8); color: var(--accent); border-radius: 8px; padding: 0 7px; font-weight: 800; font-size: 13px; }
+.dgh { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin: 10px 0 6px; } .dgh:first-of-type { margin-top: 0; }
+.dgrid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; }
+.plan { font-size: 13.5px; } .plan div { margin: 4px 0; } .plan b { font-size: 11px; letter-spacing: .07em; color: var(--accent); margin-right: 4px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } @media (max-width: 1200px) { .two { grid-template-columns: 1fr; } }
 .v-real { color: var(--good); } .v-maybe { color: var(--warn); } .v-noise { color: var(--dim); }
 body.anon #p-decks :is(td.num, .dk .r, .tile .v) { filter: blur(7px); }
@@ -392,6 +401,7 @@ a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; font-size:
         <div class="boardlbl">Your hand <span class="dim">· <span class="ok">green</span> = playable now · <span style="color:var(--accent)">gold</span> = advised</span></div>
         <div class="row-cards" id="me-hand"></div>
       </section>
+      <section id="glog-sec"><details id="glog-d"><summary><h2 style="display:inline">Game log</h2> <span class="small dim">this game turn by turn, with a health chart</span></summary><div id="glog"></div></details></section>
     </div>
   </div>
   <aside>
@@ -433,6 +443,7 @@ a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; font-size:
         <select id="dk-cls"><option value="">All classes</option></select>
         <label class="tog"><input type="checkbox" id="dk-played"> Played only</label></div>
       <div id="dk-list" class="small muted">Loading…</div></section>
+    <section><h2>Deck ideas</h2><div id="dk-ideas" class="small muted">Loading…</div></section>
   </aside>
   <div id="dk-detail"><section><div class="muted">Pick a deck.</div></section></div>
 </main>
@@ -442,6 +453,7 @@ a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; font-size:
     <section><h2>Your collection</h2><div id="coll-tiles" class="tiles"></div>
       <div class="small muted" id="coll-note"></div>
       <div style="margin-top:8px"><button id="coll-refresh">Read collection now</button></div></section>
+    <section id="craft-sec"><h2>What to craft next</h2><div id="craft" class="small muted">Loading…</div></section>
     <section><h2>Your cards</h2>
       <div class="filters">
         <input type="text" id="c-q" placeholder="Search your cards">
@@ -459,7 +471,9 @@ a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; font-size:
     <section><h2>Recent pulls</h2><div id="pulls" class="small muted">Open packs in Hearthstone: HearthAI re-reads your collection every few minutes (or press "Read collection now") and lists what you got here.</div></section>
   </div>
   <aside>
+    <section><h2>Which packs to buy</h2><div id="packs" class="small muted">Loading…</div></section>
     <section><h2>Sets</h2><div id="sets"></div></section>
+    <section><h2>Extra copies</h2><div id="extras" class="small muted"></div></section>
   </aside>
 </main>
 
@@ -546,7 +560,7 @@ a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; font-size:
       </div>
       <div class="filters">
         <button id="d-new">New</button><button id="d-save" class="primary">Save</button><button id="d-del">Delete</button>
-        <button id="d-import">Import code</button><button id="d-copy">Copy code</button>
+        <button id="d-import">Import code</button><button id="d-copy">Copy code</button><button id="d-img">Image</button>
       </div>
       <div class="filters">
         <button id="d-aibuild" class="primary">✨ AI build from my cards</button><button id="d-review">AI review</button>
@@ -836,6 +850,7 @@ function render() {
   const game = $("#game");
   renderWallet(st.wallet || {});
   if (MINI) $("#mini").innerHTML = miniView(snap);
+  if (!snap || !snap.me) document.body.dataset.idle = ""; else delete document.body.dataset.idle;
   if (!snap || !snap.me) { game.classList.add("hidden"); $("#gameinfo").classList.add("hidden"); showHome(true); return; }
   showHome(snap.over);
   game.classList.remove("hidden");
@@ -867,6 +882,11 @@ function render() {
   const L = r.lethal || {};
   $("#read").innerHTML = `<h2>Quick read</h2><div class="notes">${notes || `<div class="muted">Nothing urgent.</div>`}</div>` +
     (L.need ? `<div class="small dim" style="margin-top:6px">Damage now: board ${L.board}, burn ${L.burn} · need ${L.need}${r.swing ? ` · their board hits for ${r.swing.damage}` : ""}</div>` : "");
+  // Game log (folded): the same view as a finished game in History
+  const GL = S.log;
+  $("#glog-sec").classList.toggle("hidden", !GL || !(GL.timeline || []).length);
+  if (GL && $("#glog-d").open) $("#glog").innerHTML = gameLogHtml(GL.timeline, GL.health);
+  $("#glog-d").ontoggle = () => { if ($("#glog-d").open && S.log) $("#glog").innerHTML = gameLogHtml(S.log.timeline, S.log.health); };
   // Their deck: the meta archetype their cards match, your record against it, the rest of its list
   const od = r.opponent_deck, past = r.past || {};
   $("#oppdeck").classList.toggle("hidden", !od && !past.deck);
@@ -957,7 +977,7 @@ function drawHome() {
   const H = h || {}, E = e || {}, last = (H.games || []).find(g => g.result !== "UNFINISHED") || (H.games || [])[0];
   const tr = E.main_track, st = H.streak || {};
   const qs = (E.quests || []).filter(q => q.pool === "Daily" || q.pool === "Weekly").slice(0, 4);
-  const ready = ((m || {}).archetypes || []).map(g => ({g, d: g.decks.find(r => r.dust === 0)})).filter(x => x.d)
+  const ready = ((m || {}).archetypes || []).map(g => ({g, d: g.decks.find(r => r.dust === 0)})).filter(x => x.d && (x.g.field_win_rate ?? x.d.win_rate) >= 48)
     .sort((a, b) => (b.g.field_win_rate ?? b.d.win_rate) - (a.g.field_win_rate ?? a.d.win_rate)).slice(0, 3);
   const L = H.learning || {}, play = ((L.sections || {}).PLAY || []).slice(0, 3);
   const snap = S.snapshot || {};
@@ -976,6 +996,7 @@ function drawHome() {
         (tr ? `<div class="small dim" style="margin-top:6px">Track ${tr.xp}/${tr.xp_needed} XP · quests worth ${(E.quest_xp_left || 0).toLocaleString()} XP${tr.unclaimed ? ` · <span class="ok">${tr.unclaimed} reward${tr.unclaimed > 1 ? "s" : ""} to claim</span>` : ""}</div>` : ""), `<a class="lnk" data-go="gold">Gold &amp; rewards →</a>`)}
       ${card("Your form", `<div class="big priv">${rec(H.overall)}</div><div class="small dim">last 10: <span class="priv">${rec(H.last10)}</span>${H.ranked && H.ranked.games ? ` · ranked <span class="priv">${rec(H.ranked)}</span>` : ""}</div>
         ${last ? `<div class="small" style="margin-top:8px">Last game: <span class="${(last.result || "").toLowerCase()}">${esc(last.result || "?")}</span> ${last.deck_name ? `with ${esc(last.deck_name)}` : `as ${esc(last.my_class || "?")}`} vs ${esc(last.opp_archetype || last.opp_class || "?")} <span class="dim">· ${last.turns || "?"} turns</span></div>` : ""}
+        <div class="pills">${(H.games || []).filter(g => ["WON", "LOST"].includes(g.result)).slice(0, 10).map(g => `<span class="pill2 ${g.result === "WON" ? "w" : "l"}" data-match="${esc(g.key)}" title="${esc(g.result)} vs ${esc(g.opp_archetype || g.opp_class || "")}">${g.result === "WON" ? "W" : "L"}</span>`).join("")}</div>
         ${rv ? `<div class="hreview"><span class="verdict v-${String(rv.result || "").split(/\W/)[0].toLowerCase()}">${esc(String(rv.result || "").split(/\W/)[0] || "REVIEW")}</span> ${esc(rv.lesson || rv.key || "")}</div>` : last && last.has_timeline ? `<div class="small dim" style="margin-top:6px">Not reviewed yet.</div>` : ""}`,
         `<a class="lnk" data-go="history">History →</a>${last ? ` · <a class="lnk" data-match="${esc(last.key)}">Open last game</a>` : ""}`)}
       ${card(`From your playbook${L.version ? " v" + L.version : ""}`, play.length ? `<ul class="hpb">${play.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` :
@@ -1084,6 +1105,13 @@ function healthChart(hp) {
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:140px"><polyline fill="none" stroke="#5fb0ff" stroke-width="2.5" points="${line("me")}"/><polyline fill="none" stroke="#ff8a4c" stroke-width="2.5" points="${line("them")}"/></svg>
     <div class="small dim"><span style="color:#5fb0ff">━</span> you <span style="color:#ff8a4c">━</span> opponent · health + armor at each turn</div>`;
 }
+function evHtml(e) { return `<div class="small" data-cid="${esc(e.card_id || "")}">${e.kind === "attack" ? "⚔ " : e.kind === "hero power" ? "✦ " : ""}${esc(e.name)}${e.target ? ` <span class="dim">→ ${esc(e.target)}</span>` : ""}</div>`; }
+function gameLogHtml(tl, hp) {
+  const by = {};
+  for (const e of tl || []) { (by[e.round] = by[e.round] || {me: [], them: []})[e.who].push(e); }
+  const rounds = Object.keys(by).map(Number).sort((a, b) => b - a);
+  return healthChart(hp) + `<table style="margin-top:8px"><tr><th style="width:50px">Turn</th><th>You</th><th>Opponent</th></tr>${rounds.map(r => `<tr><td class="dim">${r}</td><td>${by[r].me.map(evHtml).join("")}</td><td>${by[r].them.map(evHtml).join("")}</td></tr>`).join("")}</table>`;
+}
 let MATCH_OPEN = null;
 function openMatch(key) {
   fetch("/api/match?key=" + encodeURIComponent(key)).then(r => r.json()).then(g => {
@@ -1128,8 +1156,23 @@ function loadDecks() {
     if (want) { const m = DECKS.find(x => String(x.id) === want || x.name.toLowerCase().startsWith(want.toLowerCase())); if (m) selDeck = m.id; }
     if (!DECKS.some(x => x.id === selDeck)) selDeck = (DECKS.find(x => x.games) || DECKS[0] || {}).id ?? null;
     renderDeckList();
+    deckIdeas();
     if (selDeck != null) openDeck(selDeck);
     else $("#dk-detail").innerHTML = `<section><div class="muted">No decks yet. Open your collection in Hearthstone (the deck list) and HearthAI reads your decks from the game's log.</div></section>`;
+  });
+}
+function deckIdeas() {
+  fetch("/api/meta?fmt=Standard").then(r => r.json()).then(m => {
+    const dust = m.dust || 0, own = new Set(DECKS.map(d => d.name.toLowerCase()));
+    const rows = (m.archetypes || []).map(g => ({g, d: g.cheapest})).filter(x => x.d.dust <= dust && !own.has(x.g.archetype.toLowerCase()))
+      .sort((a, b) => (b.g.field_win_rate ?? b.d.win_rate) - (a.g.field_win_rate ?? a.d.win_rate)).slice(0, 5);
+    $("#dk-ideas").innerHTML = (rows.length ? `<div class="dim" style="margin-bottom:4px">Strong Standard decks you can build${dust ? " with your dust" : ""}</div>` + rows.map(x => `<div class="dk" data-meta="${esc(x.d.id)}">
+        <div class="art" ${imgs && x.d.cover ? `style="background-image:url('/art/${encodeURIComponent(x.d.cover)}')"` : ""}></div>
+        <div class="t"><b>${esc(x.g.archetype)}</b><span>${x.g.field_win_rate != null ? x.g.field_win_rate.toFixed(1) + "% vs field" : x.d.win_rate.toFixed(1) + "%"}</span></div>
+        <div class="r">${x.d.dust ? `<span class="small">${x.d.dust.toLocaleString()} dust</span>` : `<span class="ok small">ready</span>`}</div></div>`).join("") : "") +
+      `<div class="filters" style="margin:8px 0 0"><button id="dk-aibuild">✨ AI build from my cards</button></div>`;
+    $("#dk-ideas").querySelectorAll("[data-meta]").forEach(el => el.onclick = () => { document.querySelector('[data-tab="meta"]').click(); setTimeout(() => metaDeck(el.dataset.meta), 400); });
+    $("#dk-aibuild").onclick = () => { document.querySelector('[data-tab="builder"]').click(); setTimeout(aiBuildDialog, 300); };
   });
 }
 function renderDeckList() {
@@ -1163,20 +1206,22 @@ function renderDeck() {
   let h = `<section>
     <div class="dkhead"><div class="art" ${imgs && d.cover ? `style="background-image:url('/art/${encodeURIComponent(d.cover)}')"` : ""}></div>
       <div style="flex:1;min-width:0"><h3>${esc(d.name)}</h3><div class="sub">${esc(d.class)} · ${esc(d.fmt)} · ${a.size} cards${d.archetype ? ` · plays like <b>${esc(d.archetype)}</b>` : ""}${d.gone ? " · from your games (not in the last deck list Hearthstone wrote)" : ""}</div>
-      <div class="filters" style="margin:8px 0 0"><button class="primary" id="dk-review">✨ Ask AI to review this deck</button><button id="dk-edit">Edit a copy in the deck builder</button><button id="dk-copy">Copy deck code</button></div></div></div>
+      <div class="filters" style="margin:8px 0 0"><button class="primary" id="dk-review">✨ Ask AI to review this deck</button><button id="dk-edit">Edit a copy in the deck builder</button><button id="dk-copy">Copy deck code</button><button id="dk-img">Save as image</button></div></div></div>
     <div class="tiles">${t(d.record.games ? `${d.record.won}–${d.record.lost}` : "–", "record")}${t(pctc(d.record), "win rate")}${t(d.first.games ? `${d.first.won}–${d.first.lost}` : "–", "going first")}${t(d.second.games ? `${d.second.won}–${d.second.lost}` : "–", "going second")}${t(a.dust ? `<span class="bad">${a.dust.toLocaleString()}</span>` : `<span class="ok">✓</span>`, a.dust ? "dust to finish" : "you own every card")}</div>
     ${a.issues.length ? `<div class="bad small">${a.issues.slice(0, 6).map(esc).join("<br>")}</div>` : ""}
     ${d.standouts.length ? `<div class="small" style="margin-top:6px">Stand out beyond chance: ${d.standouts.map(c => `<b class="${c.gap > 0 ? "won" : "lost"}">${esc(c.name)} (${c.gap > 0 ? "+" : ""}${c.gap})</b>`).join(", ")}</div>` : ""}
     <div id="dk-report" style="margin-top:10px"></div>
   </section>
   <div class="two"><div>
-    <section><h2>Decklist</h2><div class="grid">${a.cards.map(card).join("")}</div>
+    <section><h2>Decklist</h2>${(() => { const groups = {}; for (const c of a.cards) (groups[c.type] = groups[c.type] || []).push(c);
+      return ["Minion", "Spell", "Weapon", "Location", "Hero"].concat(Object.keys(groups).filter(k => !["Minion", "Spell", "Weapon", "Location", "Hero"].includes(k))).filter(k => groups[k])
+        .map(k => `<div class="dgh">${k}s · ${groups[k].reduce((n, c) => n + c.count, 0)}</div><div class="grid dgrid">${groups[k].map(card).join("")}</div>`).join(""); })()}
       ${a.missing.length ? `<h2 style="margin-top:12px">Missing cards</h2>${a.missing.map(m => `<div class="small" data-cid="${esc(m.card_id)}">${m.missing}× ${esc(m.name)} <span class="dim">${esc(m.rarity)} · ${m.dust} dust</span></div>`).join("")}` : ""}</section>
   </div><div>
     <section><h2>Curve</h2><div class="curve">${a.curve.map(n => `<div style="height:${Math.round(100 * n / mx)}%"><span>${n || ""}</span></div>`).join("")}</div>
       <div class="curvelbl"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7+</span></div>
       <div class="small muted" style="margin-top:8px">${types}</div></section>
-    ${d.plan ? `<section><h2>Game plan</h2><div class="small" style="white-space:pre-wrap">${esc(d.plan)}</div></section>` : ""}
+    ${d.plan ? `<section><h2>Game plan</h2><div class="plan">${d.plan.split("\n").filter(x => x.trim()).map(x => { const m = x.match(/^\s*([A-Z][A-Z ]{2,}):\s*(.*)$/); return m ? `<div><b>${esc(m[1])}</b> ${esc(m[2])}</div>` : `<div>${esc(x)}</div>`; }).join("")}</div></section>` : ""}
     <section><h2>Vs opponent decks</h2>${d.by_archetype.length ? recTable(d.by_archetype) : `<div class="dim small">Play some games with this deck.</div>`}
       ${d.meta ? `<div class="small dim" style="margin-top:8px">${esc(d.archetype)} on HSReplay: ${d.meta.expected != null ? `${d.meta.expected.toFixed(1)}% vs the field` : ""}${d.meta.best.length ? ` · best vs ${d.meta.best.slice(0, 3).map(m => `${esc(m.vs)} <span class="ok">${m.win_rate.toFixed(0)}%</span>`).join(", ")}` : ""}${d.meta.worst.length ? ` · worst vs ${d.meta.worst.slice(0, 3).map(m => `${esc(m.vs)} <span class="bad">${m.win_rate.toFixed(0)}%</span>`).join(", ")}` : ""}</div>` : ""}</section>
     ${d.by_opp_class.length ? `<section><h2>Vs classes</h2>${recTable(d.by_opp_class)}</section>` : ""}
@@ -1201,9 +1246,32 @@ function renderDeck() {
   $("#dk-detail").querySelectorAll("tr.gm").forEach(tr => tr.onclick = () => openMatch(tr.dataset.key));
   $("#dk-copy").onclick = () => navigator.clipboard.writeText(`### ${d.name}\n${d.code}`).then(() => flash("#dk-copy", "Copied!"), () => prompt("Deck code:", d.code));
   $("#dk-edit").onclick = () => { DECK = {id: null, name: d.name + " (copy)", cls: d.deck.cls, fmt: d.deck.fmt, cards: d.deck.cards}; document.querySelector('[data-tab="builder"]').click(); };
+  $("#dk-img").onclick = () => deckImage(d.name, d.class + " · " + d.fmt, a.cards, d.code);
   $("#dk-review").onclick = () => post("/api/deck/review", {id: d.id}).then(r => { if (!r.ok) return alert(r.error); REPORTS[r.key] = {label: "Deck review", status: "queued"}; renderDeckReport(); });
   if (d.report && d.report.status && !REPORTS["deckreview:" + d.id]) REPORTS["deckreview:" + d.id] = d.report;
   renderDeckReport();
+}
+// The decklist as a PNG of card pictures with counts, drawn in the browser from the cached images.
+function deckImage(name, sub, cards, code) {
+  const per = 6, W = 150, Hc = 227, pad = 16, head = 70, rows = Math.ceil(cards.length / per);
+  const cv = document.createElement("canvas");
+  cv.width = pad * 2 + per * W; cv.height = head + rows * Hc + pad + 26;
+  const x = cv.getContext("2d");
+  const g = x.createLinearGradient(0, 0, 0, cv.height); g.addColorStop(0, "#221b13"); g.addColorStop(1, "#0e0c0a");
+  x.fillStyle = g; x.fillRect(0, 0, cv.width, cv.height);
+  x.fillStyle = "#f1ebe2"; x.font = "bold 28px Inter, system-ui, sans-serif"; x.fillText(name, pad, 38);
+  x.fillStyle = "#b3a795"; x.font = "15px Inter, system-ui, sans-serif"; x.fillText(`${sub} · ${cards.reduce((a, c) => a + c.count, 0)} cards`, pad, 60);
+  x.fillStyle = "#7a6f60"; x.font = "12px Inter, system-ui, sans-serif"; x.fillText("HearthAI" + (code ? " · " + code.slice(0, 60) + (code.length > 60 ? "…" : "") : ""), pad, cv.height - 10);
+  let left = cards.length;
+  const done = () => { if (--left > 0) return; cv.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name.replace(/[^\w ]+/g, "").trim() + ".png"; a.click(); }); };
+  cards.forEach((c, i) => {
+    const im = new Image(), cx = pad + (i % per) * W, cy = head + Math.floor(i / per) * Hc;
+    im.onload = () => { x.drawImage(im, cx, cy, W, W * im.height / im.width);
+      if (c.count > 1) { x.fillStyle = "rgba(0,0,0,.8)"; x.beginPath(); x.roundRect(cx + W - 40, cy + 6, 34, 22, 8); x.fill(); x.fillStyle = "#f0b54a"; x.font = "bold 15px Inter, sans-serif"; x.fillText("×" + c.count, cx + W - 35, cy + 22); }
+      done(); };
+    im.onerror = () => { x.fillStyle = "#231e18"; x.fillRect(cx + 4, cy + 4, W - 8, Hc - 12); x.fillStyle = "#f1ebe2"; x.font = "13px Inter, sans-serif"; x.fillText(`${c.count}× ${c.name}`.slice(0, 20), cx + 10, cy + 30); done(); };
+    im.src = "/img/" + encodeURIComponent(c.card_id);
+  });
 }
 function renderDeckReport() {
   const el = $("#dk-report"); if (!el || !DK) return;
@@ -1223,7 +1291,27 @@ function renderDeckReport() {
 const CLASS_LIST = ["DEATHKNIGHT","DEMONHUNTER","DRUID","HUNTER","MAGE","PALADIN","PRIEST","ROGUE","SHAMAN","WARLOCK","WARRIOR"];
 const CLASS_LABEL = {DEATHKNIGHT:"Death Knight",DEMONHUNTER:"Demon Hunter",DRUID:"Druid",HUNTER:"Hunter",MAGE:"Mage",PALADIN:"Paladin",PRIEST:"Priest",ROGUE:"Rogue",SHAMAN:"Shaman",WARLOCK:"Warlock",WARRIOR:"Warrior"};
 let SETNAMES = {};
+function loadCrafting() {
+  fetch("/api/crafting").then(r => r.json()).then(d => {
+    if (d.error) { $("#craft").innerHTML = `<span class="bad">${esc(d.error)}</span>`; return; }
+    const cl = d.closest || [];
+    $("#craft").innerHTML = (d.ready.length ? `<div style="margin-bottom:8px">You can already build <b>${d.ready.map(esc).join(", ")}</b>.</div>` : "") +
+      (cl.length ? `<div class="dim" style="margin-bottom:6px">Strong Standard meta decks you're closest to finishing</div><div class="closest">${cl.map(c => `<div class="cl" data-meta="${esc(c.id)}">
+        <div class="art" ${imgs && c.cover ? `style="background-image:url('/art/${encodeURIComponent(c.cover)}')"` : ""}></div>
+        <div style="min-width:0"><b>${esc(c.archetype)}</b> <span class="dim">${c.wr.toFixed(1)}% vs the field</span><div><span class="${c.dust <= (d.dust || 0) ? "ok" : "bad"}">${c.dust.toLocaleString()} dust</span> <span class="dim">· ${c.missing.map(m => `${m.missing}× ${esc(m.name)}`).join(", ")}</span></div></div></div>`).join("")}</div>` : "") +
+      ((d.crafts || []).length ? `<div class="dim" style="margin:12px 0 4px">Best crafts: cards several strong decks you don't own yet all use (most value per dust first)</div>
+        <table>${d.crafts.map(c => `<tr><td data-cid="${esc(c.card_id || "")}"><span class="u">${esc(c.name)}</span> <span class="dim">${esc(c.rarity)}${c.need > 1 ? " ×" + c.need : ""}</span></td><td class="num">${(c.dust * c.need).toLocaleString()}</td><td class="dim">${c.decks.slice(0, 3).map(esc).join(", ")}${c.decks.length > 3 ? ` +${c.decks.length - 3}` : ""}</td></tr>`).join("")}</table>` : "") +
+"";
+    $("#craft").querySelectorAll("[data-meta]").forEach(el => el.onclick = () => { document.querySelector('[data-tab="meta"]').click(); setTimeout(() => metaDeck(el.dataset.meta), 400); });
+    const pk = d.packs || [];
+    $("#packs").innerHTML = pk.length ? `<div class="dim" style="margin-bottom:6px">Expected cards you need per pack, for the strong meta decks you don't own (duplicate protection included)</div>` +
+      `<table>${pk.map((x, i) => `<tr><td>${i === 0 ? "<b>" : ""}${esc(x.name)}${i === 0 ? "</b>" : ""}<div class="dim">${Object.entries(x.by_rarity).map(([r, n]) => `${n} ${r.toLowerCase()}`).join(", ")} needed</div></td><td class="num">${x.per_pack} cards<div class="dim">≈${x.dust_per_pack} dust</div></td></tr>`).join("")}</table>
+      <div class="dim" style="margin-top:6px">A pack is worth about 100 dust if you disenchanted it all. Below that, crafting the cards you want is the better deal.</div>` : `<span class="dim">Open Meta decks once to compare packs.</span>`;
+    $("#extras").innerHTML = (d.extras || []).length ? `<div style="margin-bottom:6px">Copies past a full playset: <b>${d.extra_dust.toLocaleString()} dust</b> if you disenchant them, and you lose nothing you can play.</div><table>${d.extras.slice(0, 12).map(e => `<tr><td data-cid="${esc(e.card_id)}"><span class="u">${esc(e.name)}</span> <span class="dim">${esc(e.rarity)}</span></td><td class="num">${e.extra}×</td><td class="num dim">${e.dust}</td></tr>`).join("")}</table>` : `<span class="dim">No extra copies.</span>`;
+  });
+}
 function loadCollection() {
+  loadCrafting();
   fetch("/api/collection").then(r => r.json()).then(d => {
     SETNAMES = d.set_names || SETNAMES;
     const t = (v, l) => `<div class="tile"><div class="v">${v ?? "?"}</div><div class="l">${l}</div></div>`;
@@ -1411,7 +1499,7 @@ const LABELS = {
   "triggers.mulligan": ["Advise the mulligan", ""], "triggers.turn": ["Advise each turn", "A plan at the start of your turn."],
   "triggers.choice": ["Advise Discover and other choices", ""],
   "replans_per_turn": ["New plans per turn", "When you draw or Discover mid-turn, how many times to re-plan (0 = never)."],
-  "auto_review": ["Review every game", "An AI review after each game (costs one AI call per game)."],
+  "auto_review": ["Review every game", "An AI review after each game (one AI call per game). Each review's lesson feeds your playbook, which is how HearthAI learns your habits."],
   "provider": ["AI provider", "Uses the CLI you're signed in to; no API key."],
   "codex.model": ["Codex model", "Empty = Codex's default."], "codex.effort": ["Codex effort", "Low is fast enough for live turns."],
   "claude.model": ["Claude model", "sonnet, opus or haiku."], "claude.effort": ["Claude effort", ""],
@@ -1475,8 +1563,12 @@ function loadSettings() {
       <div>Collection</div><div>${st.collection || 0} cards · ${when(st.collection_at)}</div>
       <div>Dust</div><div class="priv">${st.dust ?? "?"}</div></div>
       <div class="filters">${act("logs", "Turn on game logging")}${act("card_db", "Update card data")}${act("meta", "Refresh Standard meta", "Standard")}${act("meta", "Refresh Wild meta", "Wild")}${act("collection", "Read collection")}${act("account", "Read gold & quests")}</div>
-      <div id="s-act-r" class="small"></div>`;
+      <div id="s-act-r" class="small"></div>
+      <h2 style="margin-top:14px">Card pictures</h2><div class="small dim" style="margin-bottom:6px">Download ahead of time so the tabs open without waiting (pictures come from HearthstoneJSON; only the card id is sent).</div>
+      <div class="filters">${act("images", "Your decks", "decks")}${act("images", "Meta decks", "meta")}${act("images", "Every card you own", "owned")}</div><div id="s-dl" class="small"></div>`;
+    drawDownload((d.status || {}).download);
     $("#s-data").querySelectorAll("[data-act]").forEach(b => b.onclick = () => { const o = b.textContent; b.textContent = "Working…";
+      if (b.dataset.act === "images") return post("/api/settings/action", {name: "images", arg: b.dataset.arg}).then(r => { b.textContent = o; if (!r.ok) $("#s-dl").innerHTML = `<span class="bad">${esc(r.error)}</span>`; else if (!r.total) $("#s-dl").innerHTML = `<span class="ok">All ${esc(o.toLowerCase())} pictures are already downloaded.</span>`; });
       post("/api/settings/action", {name: b.dataset.act, arg: b.dataset.arg || null}).then(r => { b.textContent = o;
         $("#s-act-r").innerHTML = r.ok ? `<span class="ok">${esc(o)}: done${r.changed ? " (restart Hearthstone)" : ""}${r.archetypes ? ` · ${r.archetypes} archetypes` : ""}${r.cards ? ` · ${r.cards} cards` : ""}${r.new && r.new.length ? ` · ${r.new.length} new cards` : ""}</span>` : `<span class="bad">${esc(o)}: ${esc(r.error)}</span>`;
         setTimeout(loadSettings, 1500); }); });
@@ -1484,6 +1576,13 @@ function loadSettings() {
     const short = x => (x || "").replace(d.home, "~").replace(/\/steamapps\/compatdata\/\d+\/pfx\/drive_c\//, "/…/drive_c/");
     $("#s-paths").innerHTML = Object.entries(names).map(([k, n]) => `<div>${n}</div><div title="${esc(P[k])}">${esc(short(P[k]) || "–")}</div>`).join("");
   });
+}
+
+function drawDownload(dl) {
+  const el = $("#s-dl"); if (!el || !dl) return;
+  el.innerHTML = dl.running ? `Downloading ${dl.done}/${dl.total}… <div class="bar" style="margin:4px 0"><i style="width:${Math.round(100 * dl.done / Math.max(1, dl.total))}%"></i></div><button id="s-dl-stop">Stop</button>`
+    : dl.total ? `<span class="ok">Downloaded ${dl.done - dl.failed} of ${dl.total} pictures${dl.failed ? ` (${dl.failed} not available)` : ""}.</span>` : "";
+  const st = $("#s-dl-stop"); if (st) st.onclick = () => post("/api/settings/action", {name: "images_stop"});
 }
 
 // ---------------- Deck builder ----------------
@@ -1508,6 +1607,7 @@ function initBuilder() {
     $("#d-del").onclick = () => { if (DECK.id && confirm("Delete this deck?")) post("/api/build/delete", {id: DECK.id}).then(() => { $("#d-new").click(); loadSaved(); }); };
     $("#d-copy").onclick = () => post("/api/build/export", DECK).then(r => { const txt = `### ${DECK.name || "HearthAI deck"}\n${r.code}`; navigator.clipboard.writeText(txt).then(() => flash("#d-copy", "Copied!"), () => prompt("Deck code:", r.code)); });
     $("#d-import").onclick = importDialog;
+    $("#d-img").onclick = () => post("/api/build/analyze", DECK).then(a => a.cards.length && deckImage(DECK.name || "HearthAI deck", (CLASS_LABEL[DECK.cls] || DECK.cls) + " · " + DECK.fmt, a.cards));
     $("#d-aibuild").onclick = aiBuildDialog;
     $("#d-review").onclick = () => { if (!Object.keys(DECK.cards).length) return; post("/api/build/review", DECK).then(r => { reportKey = r.key; renderReport(); }); };
     $("#f-cls").value = DECK.cls;
@@ -1631,6 +1731,7 @@ function connect() {
     else if (m.kind === "history" && !$("#p-decks").classList.contains("hidden")) loadDecks();
     else if (m.kind === "report") { REPORTS[m.data.key] = m.data.report; if (m.data.key === "economy") renderGoldReport(); else if (String(m.data.key).startsWith("deckreview:")) renderDeckReport(); else if (String(m.data.key).startsWith("gamereview:")) { if (MATCH_OPEN && m.data.key === "gamereview:" + MATCH_OPEN && $("#modal").innerHTML && m.data.report.status === "done") openMatch(MATCH_OPEN); if (!$("#p-history").classList.contains("hidden")) loadHistory(); } else if (m.data.key === "playbook" && !$("#p-history").classList.contains("hidden")) loadHistory(); else if (String(m.data.key).startsWith("metaadvice:")) renderMetaAdvice(); else if (m.data.key === reportKey) renderReport(); }
     else if (m.kind === "economy" && !$("#p-gold").classList.contains("hidden")) loadGold();
+    else if (m.kind === "download") drawDownload(m.data);
     else if (m.kind === "collection" && !$("#p-collection").classList.contains("hidden")) loadCollection();
   };
   es.onerror = () => { $("#live").classList.remove("live"); };

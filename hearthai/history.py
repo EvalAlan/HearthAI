@@ -116,7 +116,7 @@ def view(games: list[dict], playbook: list[dict]) -> dict:
     durs = [g["duration"] for g in done if g.get("duration")]
     out["avg_minutes"] = round(sum(durs) / len(durs) / 60, 1) if durs else None
     # Advice tracking: did you play what the turn advice named, and how did those games go?
-    adv_rows = []
+    adv_rows, steps = [], 0
     for g in done:
         # Mulligan advice is about what to keep, not what to play that turn: not checkable this way.
         a = [x for x in g.get("advice") or [] if not str(x.get("label") or "").startswith("Mulligan")
@@ -124,10 +124,11 @@ def view(games: list[dict], playbook: list[dict]) -> dict:
         if a:
             rate = sum(x["rate"] for x in a) / len(a)
             adv_rows.append((g, rate))
+            steps += len(a)
     out["advice"] = {"games": len(adv_rows),
                      "follow_rate": round(100 * sum(r for _, r in adv_rows) / len(adv_rows)) if adv_rows else None,
                      "followed": rec([g for g, r in adv_rows if r >= 0.6]), "ignored": rec([g for g, r in adv_rows if r < 0.6]),
-                     "steps": sum(len(g.get("advice") or []) for g, _ in adv_rows),
+                     "steps": steps,
                      "deviations": [{"key": g["key"], "turn": a.get("turn"), "do": a.get("do"), "played": a.get("played"),
                                      "rate": a.get("rate"), "result": g.get("result"), "vs": g.get("opp_archetype") or g.get("opp_class")}
                                     for g, _ in adv_rows for a in (g.get("advice") or []) if (a.get("rate") or 0) < 0.5

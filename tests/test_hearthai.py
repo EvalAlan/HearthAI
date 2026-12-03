@@ -633,6 +633,98 @@ class MyDecksTests(unittest.TestCase):
         self.assertEqual(_cmh([(3, 0, 0, 0)]), (None, None))
 
 
+class LearningTests(unittest.TestCase):
+    PB = """PLAY:
+- Trade into Face Hunter's minions before going face.
+- Keep Twilight Egg going second.
+MATCHUPS:
+- Against Holy Paladin, save Hex for the Egg.
+DECKS:
+- Herald Shaman wants two Heralds before Deathwing."""
+
+    def test_sections_and_relevant(self):
+        from hearthai import learning
+        secs = learning.sections(self.PB)
+        self.assertEqual(len(secs["PLAY"]), 2)
+        self.assertEqual(secs["DECKS"], ["Herald Shaman wants two Heralds before Deathwing."])
+        game = learning.relevant(self.PB, "game", "Opponent: Holy Paladin. Your hand: Hex, Twilight Egg")
+        self.assertIn("Twilight Egg", game)
+        self.assertIn("save Hex", game)                 # names two things in this game
+        self.assertNotIn("Deathwing", game)
+        deck = learning.relevant(self.PB, "deck", "Deck: Herald Shaman")
+        self.assertIn("Deathwing", deck)
+        self.assertIn("Holy Paladin", deck)
+
+    def test_reviews_feed_the_playbook(self):
+        from hearthai import learning
+        app = make_app()
+        app.store.save_game({"key": "g1", "result": "LOST", "my_class": "Shaman", "opp_archetype": "Face Hunter", "started": 1})
+        for i in range(learning.EVERY):
+            app.learning.add_review("g1" if i == 0 else f"x{i}", {"result": "MISPLAY. Traded badly.", "lesson": f"Lesson {i}"})
+        self.assertEqual(len(app.learning.lessons()), learning.EVERY)
+        self.assertEqual(app.learning.lessons()[0]["vs"], "Face Hunter")
+        self.assertEqual(app.reports["playbook"]["status"], "queued")
+        self.assertIn("Lesson 4", app.side_q[-1].prompt)
+        rep = {"raw": self.PB + "\nCHANGED: first version"}
+        app.learning.finish(rep, time_now := 1e12)
+        v = app.learning.view()
+        self.assertEqual(v["version"], 1)
+        self.assertEqual(v["changed"], "first version")
+        self.assertEqual(v["pending"], 0)
+        self.assertIn("Trade into", app.learning.prompt_text("game", "Face Hunter"))
+        self.assertEqual(app.learning.prompt_text("review", "x"), "")
+        bad = {"raw": "nonsense"}
+        app.learning.finish(bad, time_now)
+        self.assertEqual(bad["status"], "error")
+        self.assertEqual(app.learning.view()["version"], 1)
+
+    def test_old_lesson_list_is_migrated(self):
+        app = make_app()
+        app.store.put("playbook", [{"game": "g", "lesson": "Old lesson", "verdict": "MISPLAY", "at": 5}])
+        from hearthai.learning import Learning
+        L = Learning(app)
+        self.assertEqual(L.lessons()[0]["lesson"], "Old lesson")
+        self.assertIsNone(app.store.get("playbook"))
+
+
+class HistoryExtrasTests(unittest.TestCase):
+    def test_concession_kinds(self):
+        from hearthai.history import concession_kind
+        self.assertEqual(concession_kind({"turns": 3, "final": {"me_hp": 30}}), "very early")
+        self.assertEqual(concession_kind({"turns": 8, "final": {"dead": True, "me_hp": 5}}), "dead on board")
+        self.assertEqual(concession_kind({"turns": 8, "final": {"me_hp": 12, "them_hp": 30, "swing": 7, "me_power": 2, "them_power": 7}}), "far behind")
+        self.assertEqual(concession_kind({"turns": 8, "final": {"me_hp": 25, "them_hp": 20, "swing": 3, "me_power": 6, "them_power": 3}}), "not clearly lost")
+        self.assertEqual(concession_kind({"turns": 8}), "unknown")
+
+    def test_mulligan_advice_is_not_a_deviation(self):
+        from hearthai import history
+        g = {"key": "a", "result": "WON", "advice": [{"label": "Mulligan", "do": "Keep none", "rate": 0, "turn": 1},
+                                                    {"label": "Turn 3", "do": "Play Fireball", "rate": 0, "turn": 3}]}
+        v = history.view([g], [])
+        self.assertEqual([d["do"] for d in v["advice"]["deviations"]], ["Play Fireball"])
+        self.assertEqual(v["advice"]["steps"], 1)
+
+    def test_card_detail_and_opponent_history(self):
+        from hearthai import mydecks
+        app = make_app()
+        app.store.save_game({"key": "g1", "result": "WON", "started": 1, "opp_name": "Bob#1", "opp_archetype": "Face Hunter",
+                             "my_played": [{"turn": 4, "name": "Fireball", "card_id": "CORE_CS2_029"}],
+                             "opp_played": [{"turn": 2, "name": "Bloodfen Raptor", "card_id": "CORE_CS2_172"}]})
+        c = mydecks.card_detail(app, "CORE_CS2_029")
+        self.assertEqual(c["played"]["won"], 1)
+        r = mydecks.card_detail(app, "CORE_CS2_172")
+        self.assertEqual((r["faced"]["games"], r["faced"]["their_lost"]), (1, 1))
+
+        class G:   # just enough of a Game for game_key
+            started = "now"
+        app.session_name = "s"
+        app.follower.dir = None
+        snap = {"them": {"name": "Bob#1"}, "played": {"them": []}}
+        past = app.opponent_history(G(), snap, {"archetype": "Face Hunter"})
+        self.assertEqual(past["player"]["won"], 1)
+        self.assertEqual(past["deck"]["likely"][0]["name"], "Bloodfen Raptor")
+
+
 @unittest.skipUnless((FIX / "real_ranked_shaman2.log").is_file(), "second real game log not present")
 class RealGame2Tests(unittest.TestCase):
     def test_turn_advice_sees_the_full_option_list(self):

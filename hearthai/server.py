@@ -4,6 +4,7 @@ GET  /                   the panel
 GET  /events             live updates (Server-Sent Events)
 GET  /api/state          current game, analysis, advice, status
 GET  /api/history        games, record by deck/class, your decks
+GET  /api/crafting       what to craft next, which packs, extra copies
 GET  /api/card?id=       the card inspector (card id or dbf id)
 GET  /api/decks          your in-game decks with records; /api/deck?id=  one deck in detail; POST /api/deck/review {id}
 GET  /img/<CardID>       card render (HearthstoneJSON art, cached)
@@ -77,6 +78,14 @@ def make_handler(app):
                 except Exception as e:
                     log.exception("history failed")
                     self._json({"error": str(e)})
+            elif path == "/api/crafting":
+                from . import crafting
+                try:
+                    out = crafting.view(app)
+                except Exception as e:
+                    log.exception("crafting failed")
+                    out = {"error": str(e)}
+                self._json(out)
             elif path == "/api/card":
                 from . import mydecks
                 qs = {k: v[0] for k, v in parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "").items()}

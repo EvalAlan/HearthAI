@@ -322,9 +322,16 @@ class App:
             except Exception:
                 log.exception("opponent history failed")
         status = "over" if snap.get("over") else "interrupted" if self.interrupted else "game"
+        glog = None
+        if not self.catching_up:
+            try:
+                glog = {"timeline": self.snap.timeline(g),
+                        "health": [{"round": (h["turn"] + 1) // 2, "me": h["hp"].get(g.me), "them": h["hp"].get(g.them)} for h in g.health_log]}
+            except Exception:
+                log.exception("game log failed")
         with self.lock:
             self.state = {"status": status, "key": self.game_key(g),
-                          "snapshot": snap, "read": read, "tracker": tracker}
+                          "snapshot": snap, "read": read, "tracker": tracker, "log": glog}
         self.hub.publish("state", self.full())
         if advise and not self.catching_up and not snap.get("over") and not self.interrupted:
             self.maybe_advise(g, snap, read, tracker)
@@ -430,7 +437,7 @@ class App:
             return {**self.state, "advice": self.advice, "history": list(self.history), "status_info": self.status()}
 
     def status(self) -> dict:
-        return {"provider": self.provider.label(), "provider_name": self.provider.name, "auto": self.cfg.get("auto"),
+        return {"download": getattr(self, "download", None), "provider": self.provider.label(), "provider_name": self.provider.name, "auto": self.cfg.get("auto"),
                 "mode": self.cfg.get("mode"), "log_dir": str(self._log_dir() or ""), "game_dir": str(self.game_dir or ""),
                 "log_config_ok": log_config_ok(self.log_config) if self.log_config else None,
                 "cards": len(self.db.by_id), "queued_deck": (self.queued_deck or {}).get("name"),
@@ -1114,6 +1121,11 @@ class App:
             return self.economy.refresh()
         if name == "logs":
             return self.setup_logging()
+        if name == "images":
+            return self.download_images(str(arg or "decks"))
+        if name == "images_stop":
+            self._dl_stop = True
+            return {"ok": True}
         if name == "test_ai":
             t0 = time.time()
             try:
@@ -1124,6 +1136,45 @@ class App:
         return {"ok": False, "error": f"unknown action {name}"}
 
     # ---- card images ----------------------------------------------------------------------------
+    def download_images(self, which: str) -> dict:
+        """Fetch card pictures ahead of time (your decks, the meta decks, or every card you own) in the background,
+        so tabs open without waiting. One download at a time; progress in status()['download']."""
+        if (getattr(self, "download", None) or {}).get("running"):
+            return {"ok": False, "error": "a download is already running"}
+        ids: list[str] = []
+        if which in ("decks", "all"):
+            for d in self.store.decks():
+                try:
+                    ids += [self.db.dbf(int(k)).get("id") for k in self.lib.from_code(d["code"])["cards"]]
+                except Exception:
+                    pass
+            for b in self.builds.list():
+                ids += [self.db.dbf(int(k)).get("id") for k in b["cards"]]
+        if which in ("meta", "all"):
+            for fmt in ("Standard", "Wild"):
+                for d in (self.store.get(f"meta:{fmt}") or {}).get("decks", []):
+                    ids += [self.db.dbf(int(k)).get("id") for k in d["cards"]]
+        if which in ("owned", "all"):
+            ids += [self.db.dbf(int(k)).get("id") for k in self.lib.coll.cards]
+        ids = [i for i in dict.fromkeys(ids) if i and not (CACHE / "images" / f"{i}.png").is_file()]
+        self._dl_stop = False
+        self.download = {"running": True, "which": which, "done": 0, "total": len(ids), "failed": 0}
+
+        def run():
+            for i in ids:
+                if self._dl_stop or self.stop.is_set():
+                    break
+                if self.image(i) is None:
+                    self.download["failed"] += 1
+                self.download["done"] += 1
+                if i in ids[::8]:
+                    self.hub.publish("download", self.download)
+            self.download["running"] = False
+            self.hub.publish("download", self.download)
+        threading.Thread(target=run, daemon=True, name="images").start()
+        return {"ok": True, "total": len(ids)}
+
+
     def image(self, card_id: str, art: bool = False) -> bytes | None:
         """Card render (or, with art=True, just the card's artwork) from HearthstoneJSON's art CDN
         (only the card id is sent), cached on disk."""

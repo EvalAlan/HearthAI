@@ -155,7 +155,7 @@ class Collection:
             r = c.get("rarity", "")
             cap = 1 if r == "LEGENDARY" else 2
             n = copies(v)
-            if n > cap and r in DISENCHANT:
+            if n > cap and r in DISENCHANT and c.get("set") not in ("CORE", "LEGACY"):
                 extra_dust += (n - cap) * DISENCHANT[r]
         return {"sets": out, "unique": len(self.cards), "copies": sum(copies(v) for v in self.cards.values()),
                 "read_at": self.read_at, "error": self.error, "dust": self.dust, "extra_dust": extra_dust,

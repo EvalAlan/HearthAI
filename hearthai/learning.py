@@ -194,7 +194,8 @@ def _names(line: str) -> set[str]:
         for w in words:
             if (first and w == first.group(1)) or w in _STOP:
                 continue
-            out.add(w.replace("’", "'"))
+            w = w.replace("’", "'")
+            out.add(w[:-2] if w.endswith("'s") else w)
     return out
 
 
