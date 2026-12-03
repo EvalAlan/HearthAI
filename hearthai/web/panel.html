@@ -252,7 +252,7 @@ body.anon #s-notes, body.anon #g-hist, body.anon #h-insights { filter: blur(7px)
 .dc span { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
 .daxis { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); margin-top: 4px; }
 table.rec td.num { white-space: nowrap; } table.rec td:first-child { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 1400px) { #wallet .chip:nth-child(4) { display: none; } }
+@media (max-width: 1400px) { #wallet .chip:nth-child(4) { display: none; } body:has(#gameinfo:not(.hidden)) #wallet { display: none; } }
 /* home */
 #home { background: none; border: 0; box-shadow: none; padding: 0; }
 .homehero { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; padding: 20px 22px; margin-bottom: 14px; border-radius: var(--radius);
@@ -804,6 +804,23 @@ function advisedCards() {
   return out.slice(0, 3);
 }
 
+// Card names in AI text become hover/click links (cards from this game: hands, boards, choices, deck, their plays).
+function gameCards() {
+  const snap = S.snapshot || {}, out = {};
+  const add = c => { if (c && c.name && c.card_id && !c.hidden && c.name.length > 2) out[c.name] = c.card_id; };
+  for (const sd of [snap.me, snap.them]) if (sd) { (sd.hand || []).forEach(add); (sd.board || []).forEach(add); (sd.locations || []).forEach(add); add(sd.hero_power); add(sd.weapon); (sd.secrets || []).forEach(add); }
+  ((snap.choice || {}).cards || []).forEach(add); ((snap.played || {}).them || []).forEach(add); ((snap.played || {}).me || []).forEach(add);
+  ((S.tracker || {}).cards || []).forEach(add);
+  return out;
+}
+function linkify(text, cards) {
+  let h = esc(text || "");
+  const names = Object.keys(cards || {}).sort((a, b) => b.length - a.length);
+  if (!names.length) return h;
+  const rx = new RegExp("(" + names.map(n => esc(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "g");
+  const byEsc = Object.fromEntries(names.map(n => [esc(n), cards[n]]));
+  return h.replace(rx, m => `<span class="u" data-cid="${esc(byEsc[m])}">${m}</span>`);
+}
 function renderAdvice() {
   const a = S.advice || {};
   const el = $("#advice");
@@ -814,11 +831,12 @@ function renderAdvice() {
   else if (a.status === "error") body = `<div class="do" style="color:var(--bad)">${esc(a.error)}</div>`;
   else if (a.status === "superseded") body = `<div class="muted">Replaced by a newer decision.</div>`;
   else {
-    body = ans.steps && ans.steps.length ? `<ol class="steps">${ans.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : `<div class="do">${esc(ans.do || ans.raw || "")}</div>`;
+    const gc = gameCards();
+    body = ans.steps && ans.steps.length ? `<ol class="steps">${ans.steps.map(s => `<li>${linkify(s, gc)}</li>`).join("")}</ol>` : `<div class="do">${linkify(ans.do || ans.raw || "", gc)}</div>`;
     for (const [k, cls] of [["why", ""], ["watch", "watch"], ["next", "next"], ["learn", "learn"]])
-      if (ans[k]) body += `<div class="row ${cls}"><b>${k.toUpperCase()}</b> ${esc(ans[k])}</div>`;
+      if (ans[k]) body += `<div class="row ${cls}"><b>${k.toUpperCase()}</b> ${linkify(ans[k], gc)}</div>`;
     for (const k of ["result", "key", "mistakes", "good", "lesson"])
-      if (ans[k]) body += `<div class="row"><b>${k.toUpperCase()}</b> ${esc(ans[k])}</div>`;
+      if (ans[k]) body += `<div class="row"><b>${k.toUpperCase()}</b> ${linkify(ans[k], gc)}</div>`;
   }
   const u = a.usage ? ` · ${a.usage.input ?? "?"} in / ${a.usage.output ?? "?"} out` : "";
   const cards = a.status === "done" && imgs ? advisedCards() : [];
@@ -895,7 +913,7 @@ function render() {
     const likely = od ? od.likely_cards.map((n, i) => ({name: n, card_id: (od.likely_ids || [])[i]})) : (pd.likely || []);
     $("#oppdeck").innerHTML = `<h2>Their deck</h2><div style="font-size:17px;font-weight:700">${esc(od ? od.archetype : pd.archetype)}</div>
       <div class="small dim">${od ? `${od.matched} of ${od.shown} shown cards match · ${od.win_rate ? od.win_rate.toFixed(1) + "% on HSReplay" : ""}` : "from your earlier games"}${pd ? ` · you're <b class="${pd.won >= pd.lost ? "won" : "lost"}">${pd.won}–${pd.lost}</b> against it` : ""}</div>
-      ${likely.length ? `<div class="small dim" style="margin:8px 0 4px">Still to come from this deck</div><div class="minicards">${likely.slice(0, 12).map(c => c.card_id && imgs ? `<img loading="lazy" src="/img/${encodeURIComponent(c.card_id)}" data-cid="${esc(c.card_id)}" alt="${esc(c.name)}" title="${esc(c.name)}">` : `<span class="chip" data-cid="${esc(c.card_id || "")}">${esc(c.name)}</span>`).join("")}</div>` : ""}
+      ${likely.length ? `<div class="small dim" style="margin:8px 0 4px">Still to come from this deck</div><div class="minicards">${likely.filter(c => c.card_id || !imgs).slice(0, 12).map(c => c.card_id && imgs ? `<img loading="lazy" src="/img/${encodeURIComponent(c.card_id)}" data-cid="${esc(c.card_id)}" alt="${esc(c.name)}" title="${esc(c.name)}">` : `<span class="chip" data-cid="${esc(c.card_id || "")}">${esc(c.name)}</span>`).join("")}</div>` : ""}
       ${pd && (pd.likely || []).length && od ? `<div class="small dim" style="margin-top:6px">In your games it also played: ${pd.likely.slice(0, 6).map(c => `<span data-cid="${esc(c.card_id || "")}" class="u">${esc(c.name)}</span> <span class="dim">(${c.games})</span>`).join(", ")}</div>` : ""}`;
   }
   const pl = past.player;
@@ -912,7 +930,7 @@ function render() {
   $("#played").classList.toggle("hidden", !pt.length);
   $("#played").querySelector("div").innerHTML = pt.map(p => `<div><span class="dim">T${p.turn}</span> <span data-cid="${esc(p.card_id)}">${esc(p.name)}</span></div>`).join("");
   const h = S.history || [];
-  $("#hist").innerHTML = `<h2>Earlier advice</h2>` + (h.length ? h.slice(0, 12).map(x => `<div class="item"><b>${esc(x.label)}</b> <span class="dim">${x.seconds || ""}s</span><br>${esc(((x.answer || {}).do) || x.error || "")}</div>`).join("") : `<div class="small muted">None yet.</div>`);
+  $("#hist").innerHTML = `<h2>Earlier advice</h2>` + (h.length ? h.slice(0, 12).map(x => `<div class="item"><b>${esc(x.label)}</b> <span class="dim">${x.seconds || ""}s</span><br>${linkify(((x.answer || {}).do) || x.error || "", gameCards())}</div>`).join("") : `<div class="small muted">None yet.</div>`);
 }
 
 // ── mini panel (the pop-out) ──
@@ -939,6 +957,9 @@ function miniView(snap) {
   const hand = (snap.me.hand || []).map(c => cardEl(live ? c : {...c, playable: null}, {adv})).join("");
   return `<section><div class="mrow"><b>Turn ${snap.round}</b> <span class="sub">· ${live ? "your turn" : "their turn"}</span></div>
       ${miniSide("You", snap.me)}${miniSide("Opponent", snap.them)}${notes}
+      ${r.opponent_deck || (r.past || {}).deck ? (() => { const od = r.opponent_deck, pd = (r.past || {}).deck, pl = (r.past || {}).player;
+        return `<div class="mrow small">Their deck: <b>${esc(od ? od.archetype : pd.archetype)}</b>${pd ? ` <span class="sub">· you're ${pd.won}–${pd.lost} vs it</span>` : ""}${pl ? ` <span class="sub">· played them before (${pl.won}–${pl.lost})</span>` : ""}</div>
+          ${od && od.likely_cards.length ? `<div class="mrow sub small">Still to come: ${od.likely_cards.slice(0, 5).map((n, i) => `<span class="u" data-cid="${esc((od.likely_ids || [])[i] || "")}">${esc(n)}</span>`).join(", ")}</div>` : ""}`; })() : ""}
       <div class="mbrd"><div class="mrow"><span class="sub">Their board:</span> ${miniBoard(snap.them.board)}</div><div class="mrow"><span class="sub">Your board:</span> ${miniBoard(snap.me.board)}</div></div></section>
     ${hand ? `<section><div class="mrow sub">Hand${live ? ' · <span class="ok">green</span> = playable' : ""} · <span style="color:var(--accent)">gold</span> = advised</div><div class="row-cards">${hand}</div></section>` : ""}`;
 }

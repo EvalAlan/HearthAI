@@ -341,4 +341,4 @@ class Meta:
         d, names = best[1], best[2]
         rest = sorted(names - shown, key=lambda n: (self.lib.db.collectible(n).get("cost", 0), n))
         return {"archetype": d["archetype"], "matched": best[0][0], "shown": len(shown), "win_rate": d["win_rate"],
-                "likely_cards": rest[:20], "likely_ids": [self.lib.db.collectible(n).get("id") for n in rest[:20]]}
+                "likely_cards": rest[:20], "likely_ids": [(self.lib.db.collectible(n) or (self.lib.db.by_name.get((n or "").lower()) or [{}])[0]).get("id") for n in rest[:20]]}
