@@ -243,6 +243,21 @@ body.mini .card.text .dim { display: none; }
 body.anon .priv, body.anon #wallet b, body.anon #h-tiles .v, body.anon #h-adv :is(b, td.num),
 body.anon :is(#bydeck, #byarch, #byclass, #byother) :is(td.num, .bar), body.anon #s-paths > div:nth-child(even),
 body.anon #s-notes, body.anon #g-hist, body.anon #h-insights { filter: blur(7px); }
+/* decks tab */
+#p-decks { grid-template-columns: 330px minmax(0, 1fr); }
+@media (max-width: 1000px) { #p-decks { grid-template-columns: 1fr; } }
+.dk { display: flex; gap: 10px; align-items: center; padding: 6px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; }
+.dk:hover { background: var(--panel2); } .dk.on { border-color: rgba(240,181,74,.45); background: rgba(240,181,74,.06); }
+.dk .art { width: 52px; height: 38px; border-radius: 7px; background: var(--panel2) center/cover no-repeat; flex: none; box-shadow: 0 0 0 1px var(--line2); }
+.dk .t { flex: 1; min-width: 0; } .dk .t b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.dk .t span { font-size: 12px; color: var(--muted); } .dk .r { text-align: right; font-size: 13px; white-space: nowrap; }
+.dkhead { display: flex; gap: 14px; align-items: center; margin: -4px 0 12px; }
+.dkhead .art { width: 120px; height: 84px; border-radius: 12px; background: var(--panel2) center/cover no-repeat; flex: none; box-shadow: 0 0 0 1px var(--line2), var(--shadow); }
+.dkhead h3 { margin: 0; font-size: 22px; } .dkhead .sub { color: var(--muted); font-size: 13px; }
+.lc .cnt { position: absolute; top: 4px; right: 6px; background: rgba(0,0,0,.8); color: var(--accent); border-radius: 8px; padding: 0 7px; font-weight: 800; font-size: 13px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } @media (max-width: 1200px) { .two { grid-template-columns: 1fr; } }
+.v-real { color: var(--good); } .v-maybe { color: var(--warn); } .v-noise { color: var(--dim); }
+body.anon #p-decks :is(td.num, .dk .r, .tile .v) { filter: blur(7px); }
 a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; font-size: 13px; } a.lnk:hover { text-decoration: underline; }
 </style>
 </head>
@@ -272,6 +287,7 @@ a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; font-size:
   <nav class="tabs">
     <button data-tab="live" class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Live</button>
     <button data-tab="history"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
+    <button data-tab="decks"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="3" width="12" height="17" rx="2"/><path d="M19 6v13a2 2 0 0 1-2 2H8"/></svg>Decks</button>
     <button data-tab="collection"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>Collection</button>
     <button data-tab="meta"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Meta decks</button>
     <button data-tab="gold"><svg class="ic" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>Gold &amp; rewards</button>
@@ -332,6 +348,18 @@ a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; font-size:
     <section><h2>Vs classes</h2><div id="byclass"></div></section>
     <section><h2>Game length · mulligan · mode</h2><div id="byother"></div></section>
   </aside>
+</main>
+
+<main id="p-decks" class="hidden">
+  <aside>
+    <section><h2>Your decks</h2>
+      <div class="filters"><input type="text" id="dk-q" placeholder="Search decks" style="min-width:0;flex:1"></div>
+      <div class="filters"><select id="dk-fmt"><option value="">All formats</option><option>Standard</option><option>Wild</option><option>Twist</option><option>Classic</option></select>
+        <select id="dk-cls"><option value="">All classes</option></select>
+        <label class="tog"><input type="checkbox" id="dk-played"> Played only</label></div>
+      <div id="dk-list" class="small muted">Loading…</div></section>
+  </aside>
+  <div id="dk-detail"><section><div class="muted">Pick a deck.</div></section></div>
 </main>
 
 <main id="p-collection" class="hidden">
@@ -471,8 +499,9 @@ function post(url, body) {
 }
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-  for (const t of ["live", "history", "collection", "meta", "gold", "builder", "settings"]) $("#p-" + t).classList.toggle("hidden", b.dataset.tab !== t);
+  for (const t of ["live", "history", "decks", "collection", "meta", "gold", "builder", "settings"]) $("#p-" + t).classList.toggle("hidden", b.dataset.tab !== t);
   if (b.dataset.tab === "history") loadHistory();
+  if (b.dataset.tab === "decks") loadDecks();
   if (b.dataset.tab === "collection") loadCollection();
   if (b.dataset.tab === "builder") initBuilder();
   if (b.dataset.tab === "meta") loadMeta();
@@ -842,6 +871,114 @@ function openMatch(key) {
     const b = $("#m-review"); if (b) b.onclick = () => post("/api/review", {key: g.key}).then(() => { b.textContent = "Reviewing… (see Live)"; b.disabled = true; });
     $("#modal .modal > div").style.width = "min(860px, 94vw)";
   });
+}
+
+
+// ---------------- Decks ----------------
+let DECKS = [], selDeck = null, decksReady = false;
+try { selDeck = +localStorage.getItem("deck") || null; } catch (e) {}
+function loadDecks() {
+  if (!decksReady) {
+    decksReady = true;
+    $("#dk-cls").innerHTML = `<option value="">All classes</option>` + CLASS_LIST.map(c => `<option value="${c}">${CLASS_LABEL[c]}</option>`).join("");
+    for (const id of ["dk-fmt", "dk-cls", "dk-played"]) $("#" + id).onchange = renderDeckList;
+    $("#dk-q").oninput = renderDeckList;
+  }
+  fetch("/api/decks").then(r => r.json()).then(d => {
+    DECKS = d.decks || [];
+    if (d.error) $("#dk-list").innerHTML = `<span class="bad">${esc(d.error)}</span>`;
+    const want = QS.get("deck");
+    if (want) { const m = DECKS.find(x => String(x.id) === want || x.name.toLowerCase().startsWith(want.toLowerCase())); if (m) selDeck = m.id; }
+    if (!DECKS.some(x => x.id === selDeck)) selDeck = (DECKS.find(x => x.games) || DECKS[0] || {}).id ?? null;
+    renderDeckList();
+    if (selDeck != null) openDeck(selDeck);
+    else $("#dk-detail").innerHTML = `<section><div class="muted">No decks yet. Open your collection in Hearthstone (the deck list) and HearthAI reads your decks from the game's log.</div></section>`;
+  });
+}
+function renderDeckList() {
+  const q = $("#dk-q").value.toLowerCase(), f = $("#dk-fmt").value, c = $("#dk-cls").value, pl = $("#dk-played").checked;
+  const rows = DECKS.filter(d => (!q || d.name.toLowerCase().includes(q) || d.class.toLowerCase().includes(q)) && (!f || d.fmt === f) && (!c || d.cls === c) && (!pl || d.games));
+  $("#dk-list").innerHTML = rows.map(d => `<div class="dk${d.id === selDeck ? " on" : ""}" data-id="${d.id}">
+      <div class="art" ${imgs && d.cover ? `style="background-image:url('/art/${encodeURIComponent(d.cover)}')"` : ""}></div>
+      <div class="t"><b>${esc(d.name)}</b><span>${esc(d.class)} · ${esc(d.fmt)}${d.gone ? " · from your games" : ""}${d.size !== 30 && d.size !== 40 ? ` · <span class="bad">${d.size} cards</span>` : ""}</span></div>
+      <div class="r">${d.games ? `<b class="${d.pct >= 50 ? "won" : "lost"}">${d.won}–${d.lost}</b><div class="dim small">${d.last_played ? new Date(d.last_played * 1000).toLocaleDateString() : ""}</div>` : `<span class="dim">unplayed</span>`}${d.dust ? `<div class="bad small">${d.dust.toLocaleString()} dust</div>` : ""}</div></div>`).join("")
+    || `<div class="dim">No decks match.</div>`;
+  $("#dk-list").querySelectorAll(".dk").forEach(el => el.onclick = () => openDeck(+el.dataset.id));
+}
+function openDeck(id) {
+  selDeck = id;
+  try { localStorage.setItem("deck", id); } catch (e) {}
+  $("#dk-list").querySelectorAll(".dk").forEach(el => el.classList.toggle("on", +el.dataset.id === id));
+  fetch("/api/deck?id=" + id).then(r => r.json()).then(d => { if (d.error) { $("#dk-detail").innerHTML = `<section class="bad">${esc(d.error)}</section>`; return; } DK = d; renderDeck(); });
+}
+let DK = null;
+function renderDeck() {
+  const d = DK, a = d.analysis, t = (v, l) => `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  const pctc = r => r && r.pct != null ? `<span class="${r.pct >= 50 ? "won" : "lost"}">${r.pct}%</span>` : "–";
+  const mx = Math.max(1, ...a.curve);
+  const types = Object.entries(a.types).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${n} ${esc(k.toLowerCase())}${n > 1 && !k.endsWith("s") ? "s" : ""}`).join(" · ");
+  const card = c => `<div class="lc${c.owned < c.count ? " unowned" : ""}" data-cid="${esc(c.card_id)}" title="${esc(c.name)}: ${esc(c.text)}">
+      ${imgs ? `<img loading="lazy" src="/img/${encodeURIComponent(c.card_id)}" alt="${esc(c.name)}">` : `<div class="txt"><b><span class="mana">${c.cost}</span> ${esc(c.name)}</b><br><span class="dim">${esc(c.text)}</span></div>`}
+      ${c.count > 1 ? `<span class="cnt">×${c.count}</span>` : ""}${c.owned < c.count ? `<span class="own">have ${c.owned}</span>` : ""}</div>`;
+  const vcls = v => v === "likely real" ? "v-real" : v === "maybe" ? "v-maybe" : "v-noise";
+  const cs = d.cards.filter(c => c.played.games || c.not_played.games);
+  const anyKept = d.cards.some(c => c.kept.games);
+  let h = `<section>
+    <div class="dkhead"><div class="art" ${imgs && d.cover ? `style="background-image:url('/art/${encodeURIComponent(d.cover)}')"` : ""}></div>
+      <div style="flex:1;min-width:0"><h3>${esc(d.name)}</h3><div class="sub">${esc(d.class)} · ${esc(d.fmt)} · ${a.size} cards${d.archetype ? ` · plays like <b>${esc(d.archetype)}</b>` : ""}${d.gone ? " · from your games (not in the last deck list Hearthstone wrote)" : ""}</div>
+      <div class="filters" style="margin:8px 0 0"><button class="primary" id="dk-review">✨ Ask AI to review this deck</button><button id="dk-edit">Edit a copy in the deck builder</button><button id="dk-copy">Copy deck code</button></div></div></div>
+    <div class="tiles">${t(d.record.games ? `${d.record.won}–${d.record.lost}` : "–", "record")}${t(pctc(d.record), "win rate")}${t(d.first.games ? `${d.first.won}–${d.first.lost}` : "–", "going first")}${t(d.second.games ? `${d.second.won}–${d.second.lost}` : "–", "going second")}${t(a.dust ? `<span class="bad">${a.dust.toLocaleString()}</span>` : `<span class="ok">✓</span>`, a.dust ? "dust to finish" : "you own every card")}</div>
+    ${a.issues.length ? `<div class="bad small">${a.issues.slice(0, 6).map(esc).join("<br>")}</div>` : ""}
+    ${d.standouts.length ? `<div class="small" style="margin-top:6px">Stand out beyond chance: ${d.standouts.map(c => `<b class="${c.gap > 0 ? "won" : "lost"}">${esc(c.name)} (${c.gap > 0 ? "+" : ""}${c.gap})</b>`).join(", ")}</div>` : ""}
+    <div id="dk-report" style="margin-top:10px"></div>
+  </section>
+  <div class="two"><div>
+    <section><h2>Decklist</h2><div class="grid">${a.cards.map(card).join("")}</div>
+      ${a.missing.length ? `<h2 style="margin-top:12px">Missing cards</h2>${a.missing.map(m => `<div class="small" data-cid="${esc(m.card_id)}">${m.missing}× ${esc(m.name)} <span class="dim">${esc(m.rarity)} · ${m.dust} dust</span></div>`).join("")}` : ""}</section>
+  </div><div>
+    <section><h2>Curve</h2><div class="curve">${a.curve.map(n => `<div style="height:${Math.round(100 * n / mx)}%"><span>${n || ""}</span></div>`).join("")}</div>
+      <div class="curvelbl"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7+</span></div>
+      <div class="small muted" style="margin-top:8px">${types}</div></section>
+    ${d.plan ? `<section><h2>Game plan</h2><div class="small" style="white-space:pre-wrap">${esc(d.plan)}</div></section>` : ""}
+    <section><h2>Vs opponent decks</h2>${d.by_archetype.length ? recTable(d.by_archetype) : `<div class="dim small">Play some games with this deck.</div>`}
+      ${d.meta ? `<div class="small dim" style="margin-top:8px">${esc(d.archetype)} on HSReplay: ${d.meta.expected != null ? `${d.meta.expected.toFixed(1)}% vs the field` : ""}${d.meta.best.length ? ` · best vs ${d.meta.best.slice(0, 3).map(m => `${esc(m.vs)} <span class="ok">${m.win_rate.toFixed(0)}%</span>`).join(", ")}` : ""}${d.meta.worst.length ? ` · worst vs ${d.meta.worst.slice(0, 3).map(m => `${esc(m.vs)} <span class="bad">${m.win_rate.toFixed(0)}%</span>`).join(", ")}` : ""}</div>` : ""}</section>
+    ${d.by_opp_class.length ? `<section><h2>Vs classes</h2>${recTable(d.by_opp_class)}</section>` : ""}
+    ${d.by_mode.length > 1 || d.by_length.length > 1 ? `<section><h2>Mode · game length</h2>${recTable(d.by_mode)}<div style="height:8px"></div>${recTable(d.by_length)}</section>` : ""}
+  </div></div>
+  ${cs.length ? `<section><h2>Card performance</h2>
+    <div class="small dim" style="margin-bottom:6px">Your record in games where you played each card vs games you didn't. The gap compares games of similar length (you play more of your deck in long games), and says how likely it is to be more than chance.</div>
+    <table><tr><th>Card</th><th class="num">Played</th><th class="num">Not played</th><th class="num">Gap</th><th></th>${anyKept ? `<th class="num">Kept in mulligan</th>` : ""}<th class="num">Avg turn</th></tr>
+    ${cs.map(c => `<tr><td data-cid="${esc((a.cards.find(x => x.name === c.name) || {}).card_id || "")}">${esc(c.name)}</td><td class="num">${wl(c.played)}</td><td class="num">${wl(c.not_played)}</td>
+      <td class="num ${c.gap > 0 ? "won" : c.gap < 0 ? "lost" : ""}">${c.gap != null ? (c.gap > 0 ? "+" : "") + c.gap : ""}</td><td class="small ${vcls(c.verdict)}">${esc(c.verdict)}</td>
+      ${anyKept ? `<td class="num">${wl(c.kept)}</td>` : ""}<td class="num dim">${c.avg_turn ?? ""}</td></tr>`).join("")}</table></section>` : ""}
+  <div class="two"><div>
+    ${d.versions.length > 1 ? `<section><h2>Versions</h2>${d.versions.map((v, i) => `<div style="border-top:1px solid var(--line);padding:6px 0" class="small">
+      <b>${i === 0 ? "Current" : "Version " + (d.versions.length - i)}</b> <span class="dim">· ${v.first ? new Date(v.first * 1000).toLocaleDateString() : ""}${v.last && v.last !== v.first ? "–" + new Date(v.last * 1000).toLocaleDateString() : ""}</span> · ${wl(v)}
+      ${v.changes.length ? `<div>${v.changes.map(x => `<span class="${x.n > 0 ? "won" : "lost"}">${x.n > 0 ? "+" : "−"}${Math.abs(x.n)} ${esc(x.name)}</span>`).join(", ")}</div>` : ""}</div>`).join("")}</section>` : ""}
+    ${d.faced.length ? `<section><h2>Cards you face most</h2><table>${d.faced.map(f => `<tr><td data-cid="${esc(f.card_id || "")}">${esc(f.name)}</td><td class="num dim">${f.games} game${f.games > 1 ? "s" : ""}</td></tr>`).join("")}</table></section>` : ""}
+  </div><div>
+    ${d.games.length ? `<section><h2>Recent games</h2><table>${d.games.map(g => `<tr class="gm" data-key="${esc(g.key)}" style="cursor:pointer"><td class="dim">${g.started ? new Date(g.started * 1000).toLocaleDateString() : ""}</td>
+      <td class="${g.result === "WON" ? "won" : g.result === "LOST" ? "lost" : "dim"}">${esc(g.result || "")}</td><td>${esc(g.opp_archetype || g.opp_class || "")}</td><td class="dim small">${esc(g.mode || "")}</td><td class="num dim">${g.turns ?? ""}t</td></tr>`).join("")}</table></section>` : ""}
+  </div></div>`;
+  $("#dk-detail").innerHTML = h;
+  $("#dk-detail").querySelectorAll("tr.gm").forEach(tr => tr.onclick = () => openMatch(tr.dataset.key));
+  $("#dk-copy").onclick = () => navigator.clipboard.writeText(`### ${d.name}\n${d.code}`).then(() => flash("#dk-copy", "Copied!"), () => prompt("Deck code:", d.code));
+  $("#dk-edit").onclick = () => { DECK = {id: null, name: d.name + " (copy)", cls: d.deck.cls, fmt: d.deck.fmt, cards: d.deck.cards}; document.querySelector('[data-tab="builder"]').click(); };
+  $("#dk-review").onclick = () => post("/api/deck/review", {id: d.id}).then(r => { if (!r.ok) return alert(r.error); REPORTS[r.key] = {label: "Deck review", status: "queued"}; renderDeckReport(); });
+  if (d.report && d.report.status && !REPORTS["deckreview:" + d.id]) REPORTS["deckreview:" + d.id] = d.report;
+  renderDeckReport();
+}
+function renderDeckReport() {
+  const el = $("#dk-report"); if (!el || !DK) return;
+  const r = REPORTS["deckreview:" + DK.id];
+  if (!r || !r.status) { el.innerHTML = ""; return; }
+  if (r.status === "queued" || r.status === "thinking") { el.innerHTML = `<div class="thinking"><b>AI deck review</b>: thinking… (about half a minute)</div>`; return; }
+  if (r.status === "error") { el.innerHTML = `<div class="bad">AI deck review: ${esc(r.error)}</div>`; return; }
+  const a = r.answer || {};
+  const val = v => v.includes(" | ") ? `<ol style="margin:4px 0 0;padding-left:1.3em">${v.split(" | ").map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : esc(v);
+  el.innerHTML = `<div style="border:1px solid var(--line2);border-radius:12px;padding:10px 14px"><div class="small dim">AI deck review · ${esc(r.at || "")}${r.seconds ? ` · ${r.seconds}s` : ""}</div>` +
+    (a.do ? `<div style="font-size:17px;font-weight:700;margin:6px 0 4px">${esc(a.do)}</div>` : "") +
+    ["why", "swaps", "craft", "watch", "next"].map(k => { const v = a[k] || r[k]; return v ? `<div class="row small" style="margin:6px 0"><b class="dim" style="letter-spacing:.06em">${k.toUpperCase()}</b> ${val(v)}</div>` : ""; }).join("") + `</div>`;
 }
 
 
@@ -1237,7 +1374,8 @@ function connect() {
     if (m.kind === "full" || m.kind === "state") { S = {...S, ...m.data}; render(); }
     else if (m.kind === "advice") { S.advice = m.data.advice; S.history = m.data.history; render(); }
     else if (m.kind === "history" && !$("#p-history").classList.contains("hidden")) loadHistory();
-    else if (m.kind === "report") { REPORTS[m.data.key] = m.data.report; if (m.data.key === "economy") renderGoldReport(); else if (m.data.key === reportKey) renderReport(); }
+    else if (m.kind === "history" && !$("#p-decks").classList.contains("hidden")) loadDecks();
+    else if (m.kind === "report") { REPORTS[m.data.key] = m.data.report; if (m.data.key === "economy") renderGoldReport(); else if (String(m.data.key).startsWith("deckreview:")) renderDeckReport(); else if (m.data.key === reportKey) renderReport(); }
     else if (m.kind === "economy" && !$("#p-gold").classList.contains("hidden")) loadGold();
     else if (m.kind === "collection" && !$("#p-collection").classList.contains("hidden")) loadCollection();
   };

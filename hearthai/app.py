@@ -277,6 +277,8 @@ class App:
 
     def _on_queue(self, deck: dict, how: str) -> None:
         self.queued_deck = {**deck, "how": how, "at": time.time()}
+        if deck.get("deck_id") is not None and deck.get("code"):
+            self.store.save_deck(deck["deck_id"], deck.get("name", ""), deck["code"])   # newest list, for the Decks tab
         self.store.put("queued_deck", self.queued_deck)
         if not self.catching_up and self.cfg.get("deck_briefs", True):
             self.deck_brief(self.queued_deck)
@@ -1167,6 +1169,16 @@ class App:
         key = f"review:{deck.get('id') or deck.get('name') or 'deck'}"
         self.submit_side(key, f"Deck review: {deck.get('name', '')}", autobuild.review_prompt(self.lib, deck),
                          autobuild.REVIEW_SYSTEM)
+        return key
+
+    def deck_review(self, deck_id: int) -> str:
+        """AI review of one of your in-game decks, with your results and card stats (the Decks tab)."""
+        from . import mydecks
+        d = mydecks.detail(self, deck_id)
+        if not d:
+            raise ValueError("no such deck")
+        key = f"deckreview:{deck_id}"
+        self.submit_side(key, f"Deck review: {d['name']}", mydecks.review_prompt(self.lib, d), autobuild.REVIEW_SYSTEM)
         return key
 
     def _on_account(self) -> None:

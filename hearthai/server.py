@@ -4,6 +4,7 @@ GET  /                   the panel
 GET  /events             live updates (Server-Sent Events)
 GET  /api/state          current game, analysis, advice, status
 GET  /api/history        games, record by deck/class, your decks
+GET  /api/decks          your in-game decks with records; /api/deck?id=  one deck in detail; POST /api/deck/review {id}
 GET  /img/<CardID>       card render (HearthstoneJSON art, cached)
 POST /api/ask            ask again now
 POST /api/provider       {"provider": "codex"|"claude"|"agy"|"none"}
@@ -72,6 +73,18 @@ def make_handler(app):
                 except Exception as e:
                     log.exception("history failed")
                     self._json({"error": str(e)})
+            elif path in ("/api/decks", "/api/deck"):
+                from . import mydecks
+                qs = {k: v[0] for k, v in parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "").items()}
+                try:
+                    if path == "/api/decks":
+                        out = {"decks": mydecks.listing(app.store, app.lib)}
+                    else:
+                        out = mydecks.detail(app, int(qs.get("id") or 0)) or {"error": "no such deck"}
+                except Exception as e:
+                    log.exception("api %s failed", path)
+                    out = {"error": str(e)}
+                self._json(out)
             elif path == "/api/match":
                 from . import history
                 qs = {k: v[0] for k, v in parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "").items()}
@@ -197,6 +210,7 @@ def make_handler(app):
             elif path == "/api/setup-logs":
                 return self._json(app.setup_logging())
             elif path.startswith("/api/collection/") or path.startswith("/api/build/") or path.startswith("/api/economy/") \
+                    or path == "/api/deck/review" \
                     or path == "/api/meta/refresh":
                 try:
                     return self._json(self._builder(path, body))
@@ -230,6 +244,8 @@ def make_handler(app):
                 return {"ok": True, "code": app.lib.to_code(body)}
             if path == "/api/build/ai":
                 return {"ok": True, "key": app.ai_build(body)}
+            if path == "/api/deck/review":
+                return {"ok": True, "key": app.deck_review(int(body.get("id") or 0))}
             if path == "/api/build/review":
                 return {"ok": True, "key": app.ai_review(body)}
             return {"ok": False, "error": "unknown"}

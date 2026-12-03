@@ -592,6 +592,47 @@ class NightTests(unittest.TestCase):
         self.assertAlmostEqual(b - a, 20 * 60, delta=1)
 
 
+class MyDecksTests(unittest.TestCase):
+    def test_listing_detail_and_stats(self):
+        from hearthai import mydecks
+        app = make_app()
+        lib = app.lib
+        v1 = lib.to_code({"cls": "MAGE", "fmt": "Standard", "cards": {"69501": 2, "69580": 2}})
+        v2 = lib.to_code({"cls": "MAGE", "fmt": "Standard", "cards": {"69501": 2, "69489": 2}})
+        app.store.save_deck(11, "Fire Mage", v2)
+        app.store.save_deck(12, "Unplayed", v1)
+        def game(i, result, played, code, turns=8):
+            return {"key": f"g{i}", "started": 1796000000 + i, "result": result, "deck_id": 11, "deck_name": "Fire Mage",
+                    "deck_code": code, "first": i % 2, "turns": turns, "opp_class": "Hunter", "opp_archetype": "Face Hunter",
+                    "my_played": [{"turn": 4, "name": n, "card_id": ""} for n in played],
+                    "opp_played": [{"turn": 1, "name": "Bloodfen Raptor", "card_id": "CORE_CS2_172"}],
+                    "mulligan": {"offered": ["Fireball"], "kept": ["Fireball"] if "Fireball" in played else []}}
+        for i, (res, pl) in enumerate([("WON", ["Fireball"]), ("WON", ["Fireball"]), ("LOST", []), ("LOST", [])]):
+            app.store.save_game(game(i, res, pl, v1))
+        app.store.save_game(game(9, "WON", ["Fireball", "Arcane Intellect"], v2))
+        rows = mydecks.listing(app.store, lib)
+        self.assertEqual(rows[0]["name"], "Fire Mage")
+        self.assertEqual((rows[0]["won"], rows[0]["lost"]), (3, 2))
+        self.assertEqual(rows[1]["games"], 0)
+        d = mydecks.detail(app, 11)
+        fb = next(c for c in d["cards"] if c["name"] == "Fireball")
+        self.assertEqual((fb["played"]["won"], fb["not_played"]["lost"]), (3, 2))
+        self.assertEqual(fb["gap"], 100)
+        self.assertEqual(fb["kept"]["games"], 3)
+        self.assertEqual(len(d["versions"]), 2)
+        self.assertEqual({(x["name"], x["n"]) for x in d["versions"][0]["changes"]},
+                         {("Arcane Intellect", 2), ("River Crocolisk", -2)})
+        self.assertEqual(d["faced"][0]["name"], "Bloodfen Raptor")
+        self.assertIn("Fireball: 3-0 / 0-2", mydecks.review_prompt(lib, d))
+
+    def test_cmh(self):
+        from hearthai.mydecks import _cmh
+        gap, p = _cmh([(20, 5, 5, 20)])
+        self.assertEqual(gap, 60)
+        self.assertLess(p, 0.001)
+        self.assertEqual(_cmh([(3, 0, 0, 0)]), (None, None))
+
+
 @unittest.skipUnless((FIX / "real_ranked_shaman2.log").is_file(), "second real game log not present")
 class RealGame2Tests(unittest.TestCase):
     def test_turn_advice_sees_the_full_option_list(self):
