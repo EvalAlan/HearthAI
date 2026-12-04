@@ -22,7 +22,7 @@ from .keywords import Keywords
 from .economy import PLAN_SYSTEM, Economy
 from .decks import DecksParser
 from .logtail import SessionFollower
-from .paths import CACHE, CONFIG, STATE, current_log_dir, ensure_log_config, find_game_dir, find_log_config, log_config_ok
+from .paths import CACHE, CONFIG, LOG_FULL_BYTES, STATE, current_log_dir, ensure_log_config, find_game_dir, find_log_config, log_config_ok
 from .power import PowerParser
 from .snapshot import Snapshotter
 from .store import Store
@@ -229,6 +229,14 @@ class App:
                     self._check_interrupted()
                     if self.interrupted and self.state.get("status") == "interrupted" and self._stale():
                         self.refresh(advise=False)
+                    if time.time() - getattr(self, "_full_checked", 0) > 30:
+                        self._full_checked = time.time()
+                        full = self._log_full()
+                        if full != getattr(self, "_was_full", False):
+                            self._was_full = full
+                            if full:
+                                log.warning("Hearthstone stopped logging: a log file reached its size limit")
+                            self.hub.publish("state", self.full())
                 if self.follower.at_end():
                     if self.catching_up:
                         self.catching_up = False
@@ -439,11 +447,24 @@ class App:
     def status(self) -> dict:
         return {"download": getattr(self, "download", None), "provider": self.provider.label(), "provider_name": self.provider.name, "auto": self.cfg.get("auto"),
                 "mode": self.cfg.get("mode"), "log_dir": str(self._log_dir() or ""), "game_dir": str(self.game_dir or ""),
-                "log_config_ok": log_config_ok(self.log_config) if self.log_config else None,
+                "log_config_ok": log_config_ok(self.log_config) if self.log_config else None, "log_full": self._log_full(),
                 "cards": len(self.db.by_id), "queued_deck": (self.queued_deck or {}).get("name"),
                 "catching_up": self.catching_up, "collection": len(self.collection.cards),
                 "collection_at": self.collection.read_at, "collection_error": self.collection.error,
                 "dust": self.collection.dust, "hs_running": bool(self._hs_pid()), "wallet": self._wallet()}
+
+    def _log_full(self) -> bool:
+        """Hearthstone is running but stopped writing Power.log for a minute while some log file sits at the size
+        limit: it has stopped logging until it restarts."""
+        d = self._log_dir()
+        if not d or not self._hs_pid():
+            return False
+        try:
+            if time.time() - (d / "Power.log").stat().st_mtime < 60:
+                return False
+            return any(f.stat().st_size >= LOG_FULL_BYTES for f in d.glob("*.log"))
+        except OSError:
+            return False
 
     def _wallet(self) -> dict:
         """Header chips: gold, dust, rewards-track level and today's quests."""

@@ -243,6 +243,10 @@ class DryRun:
             if cancel is not None and cancel.is_set():
                 raise Cancelled()
             time.sleep(0.05)
+        dump = os.environ.get("HEARTHAI_DRY_DUMP")   # debugging: append each prompt to this file
+        if dump:
+            with open(dump, "a", encoding="utf-8") as f:
+                f.write(f"===== {time.strftime('%H:%M:%S')}\n--- SYSTEM\n{system}\n--- USER\n{user}\n\n")
         first = user.strip().splitlines()[0][:120] if user.strip() else ""
         return f"DO: (dry run, no AI) {first}\nWHY: prompt was {len(user)} characters.\nWATCH: -\nNEXT: -"
 

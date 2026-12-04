@@ -26,6 +26,9 @@ WHY: the key reason, at most two short sentences.
 WATCH: what the opponent is likely to do next turn (their class's common plays at their mana, the
   burst or board clear to respect).
 NEXT: your plan for the next turn.
+- Their turn (GAME says "their turn"; the player pressed Ask): there's nothing to click. DO starts "Their turn:"
+  and says what the player can do (nothing, or answer a choice) and what to look out for; WATCH is what they
+  will likely do with the mana they have left; NEXT is the plan for the player's next turn.
 - Mulligan: DO names the cards to keep and to replace.
 - Discover / Choose One / other choices: DO is "Pick <card name>".
 - Turn order: first check ANALYSIS for LETHAL (count Taunts, Divine Shields, armor and secrets). Then: use

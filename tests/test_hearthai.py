@@ -633,6 +633,22 @@ class MyDecksTests(unittest.TestCase):
         self.assertEqual(_cmh([(3, 0, 0, 0)]), (None, None))
 
 
+class LogConfigTests(unittest.TestCase):
+    def test_size_limit_is_lifted(self):
+        import tempfile
+        from hearthai import paths
+        with tempfile.TemporaryDirectory() as d:
+            cfg = Path(d) / "log.config"
+            old = paths.log_config_text().replace(paths.LOG_LIMIT, "")   # an older HearthAI's config
+            cfg.write_text(old)
+            self.assertFalse(paths.log_config_ok(cfg))
+            self.assertTrue(paths.ensure_log_config(cfg))
+            self.assertTrue(paths.log_config_ok(cfg))
+            self.assertIn("FileSizeLimit.Int=-1", cfg.read_text())
+            self.assertNotIn("[Zone]", cfg.read_text())
+            self.assertTrue((Path(d) / "log.config.bak").is_file())
+
+
 class LearningTests(unittest.TestCase):
     PB = """PLAY:
 - Trade into Face Hunter's minions before going face.

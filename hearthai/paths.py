@@ -13,8 +13,13 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "hea
 
 GAME_DIRS = ("Program Files (x86)/Hearthstone", "Program Files/Hearthstone")
 
-# What HearthAI needs Hearthstone to log. Power must be verbose (it carries every entity's tags).
-LOG_SECTIONS = ("Power", "Zone", "LoadingScreen", "Arena", "Decks", "Achievements", "FullScreenFX", "Gameplay", "Net")
+# What HearthAI needs Hearthstone to log. Power must be verbose (it carries every entity's tags). Not Zone: nothing
+# reads it, and it grows fastest.
+LOG_SECTIONS = ("Power", "LoadingScreen", "Arena", "Decks", "Achievements", "FullScreenFX", "Gameplay", "Net")
+# Hearthstone stops writing every log once one file reaches its size limit (10 MB by default), which a long session
+# of verbose Power logging reaches in under an hour. -1 turns the limit off (the setting deck trackers use).
+LOG_LIMIT = "[Log]\nFileSizeLimit.Int=-1\n"
+LOG_FULL_BYTES = 10_000_000
 
 
 def steam_libraries() -> list[Path]:
@@ -118,7 +123,7 @@ def current_log_dir(game_dir: Path | None = None) -> Path | None:
 
 
 def log_config_text() -> str:
-    parts = []
+    parts = [LOG_LIMIT]
     for s in LOG_SECTIONS:
         parts.append(f"[{s}]\nLogLevel=1\nFilePrinting=true\nConsolePrinting=false\nScreenPrinting=false\n"
                      f"Verbose={'true' if s == 'Power' else 'false'}\n")
@@ -143,6 +148,8 @@ def log_config_ok(path: Path | None) -> bool:
         sec = sections.get(s)
         if not sec or sec.get("fileprinting") != "true":
             return False
+    if (sections.get("Log") or {}).get("filesizelimit.int") != "-1":
+        return False
     return sections["Power"].get("verbose") == "true"
 
 
