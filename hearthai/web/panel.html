@@ -338,6 +338,7 @@ aside td.num { white-space: nowrap; } #sets td:first-child { max-width: 150px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } @media (max-width: 1200px) { .two { grid-template-columns: 1fr; } }
 .v-real { color: var(--good); } .v-maybe { color: var(--warn); } .v-noise { color: var(--dim); }
 body.anon #p-decks :is(td.num, .dk .r, .tile .v) { filter: blur(7px); }
+body.anon :is(#oppdeck, #pastopp) :is(b.won, b.lost), body.anon .pills, body.anon .dc span, body.anon #pastopp .lesson .dim { filter: blur(7px); }
 a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; font-size: 13px; } a.lnk:hover { text-decoration: underline; }
 </style>
 </head>
@@ -958,7 +959,7 @@ function miniView(snap) {
   return `<section><div class="mrow"><b>Turn ${snap.round}</b> <span class="sub">· ${live ? "your turn" : "their turn"}</span></div>
       ${miniSide("You", snap.me)}${miniSide("Opponent", snap.them)}${notes}
       ${r.opponent_deck || (r.past || {}).deck ? (() => { const od = r.opponent_deck, pd = (r.past || {}).deck, pl = (r.past || {}).player;
-        return `<div class="mrow small">Their deck: <b>${esc(od ? od.archetype : pd.archetype)}</b>${pd ? ` <span class="sub">· you're ${pd.won}–${pd.lost} vs it</span>` : ""}${pl ? ` <span class="sub">· played them before (${pl.won}–${pl.lost})</span>` : ""}</div>
+        return `<div class="mrow small">Their deck: <b>${esc(od ? od.archetype : pd.archetype)}</b>${pd ? ` <span class="sub">· you're <span class="priv">${pd.won}–${pd.lost}</span> vs it</span>` : ""}${pl ? ` <span class="sub">· played them before (<span class="priv">${pl.won}–${pl.lost}</span>)</span>` : ""}</div>
           ${od && od.likely_cards.length ? `<div class="mrow sub small">Still to come: ${od.likely_cards.slice(0, 5).map((n, i) => `<span class="u" data-cid="${esc((od.likely_ids || [])[i] || "")}">${esc(n)}</span>`).join(", ")}</div>` : ""}`; })() : ""}
       <div class="mbrd"><div class="mrow"><span class="sub">Their board:</span> ${miniBoard(snap.them.board)}</div><div class="mrow"><span class="sub">Your board:</span> ${miniBoard(snap.me.board)}</div></div></section>
     ${hand ? `<section><div class="mrow sub">Hand${live ? ' · <span class="ok">green</span> = playable' : ""} · <span style="color:var(--accent)">gold</span> = advised</div><div class="row-cards">${hand}</div></section>` : ""}`;
@@ -1025,7 +1026,7 @@ function drawHome() {
         `<div class="small dim">HearthAI reviews each game and turns the lessons into a playbook that goes into your advice.${H.unreviewed ? ` ${H.unreviewed} game${H.unreviewed > 1 ? "s" : ""} waiting for a review.` : ""}</div>`, `<a class="lnk" data-go="history">Playbook →</a>`)}
       ${card("Ready to play", ready.length ? ready.map(x => `<div class="hready" data-meta="${esc(x.d.id)}"><div class="art" ${imgs && x.d.cover ? `style="background-image:url('/art/${encodeURIComponent(x.d.cover)}')"` : ""}></div><div><b>${esc(x.g.archetype)}</b><div class="small dim">${x.g.field_win_rate != null ? x.g.field_win_rate.toFixed(1) + "% vs the field" : x.d.win_rate.toFixed(1) + "% win rate"} · you own every card</div></div></div>`).join("") :
         `<div class="dim small">Open Meta decks to find decks you can build.</div>`, `<a class="lnk" data-go="meta">Meta decks →</a>`)}
-      ${card("Data", `<div class="kv small"><div>Meta decks</div><div>${(m || {}).fetched ? "Standard " + ago(Date.parse(m.fetched) / 1000) : "not fetched"}</div>
+      ${card("Data", `<div class="kv small"><div>Meta decks</div><div>${(m || {}).fetched ? "Standard " + ago(typeof m.fetched === "number" ? m.fetched : Date.parse(m.fetched) / 1000) : "not fetched"}</div>
         <div>Collection</div><div>${(S.status_info || {}).collection ? `${S.status_info.collection} cards · ${ago(S.status_info.collection_at)}` : "not read yet"}</div>
         <div>Card data</div><div>${(S.status_info || {}).cards ? S.status_info.cards.toLocaleString() + " cards" : "?"}</div>
         <div>Games</div><div>${(H.overall || {}).games || 0} recorded${H.unreviewed ? ` · ${H.unreviewed} unreviewed` : ""}</div></div>`, `<a class="lnk" data-go="settings">Settings →</a>`)}

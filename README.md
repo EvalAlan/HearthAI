@@ -25,7 +25,7 @@ and stays quiet instead of giving wrong advice.
 It only reads: Hearthstone's log files and, for your collection and wallet, the game's memory (the way deck
 trackers do). It never clicks, types or changes anything in the game.
 
-![Live tab: the AI's numbered turn plan with the advised cards, both heroes, the board and your hand with playable cards in green and advised cards in gold, and the deck tracker](docs/images/live.jpg)
+![Live tab: the AI's numbered turn plan with card names linked and the advised cards, both heroes, their hand as card backs, the board and your hand, with their deck, your past games against this player and the deck tracker alongside](docs/images/live.jpg)
 
 > HearthAI is an unofficial fan project, not affiliated with or endorsed by Blizzard Entertainment.
 > Hearthstone® is a trademark of Blizzard Entertainment, Inc.
@@ -74,20 +74,20 @@ show it. Settings can make it a normal window instead.
 
 | Mini panel in a game | A decision: Deathwing, Worldbreaker's first pick |
 | --- | --- |
-| <img src="docs/images/mini-game.jpg" width="330" alt="Mini panel in a game: the numbered turn plan with the advised cards, both heroes, both boards as text and the hand"> | <img src="docs/images/decision.jpg" width="480" alt="A Choose One decision: the AI picks Dragon's Reign and explains why, with the four options shown as cards and the pick highlighted in gold"> |
+| <img src="docs/images/mini-game.jpg" width="330" alt="Mini panel in a game: the numbered turn plan with linked card names and the advised cards, both heroes, both boards as text and the hand"> | <img src="docs/images/decision.jpg" width="480" alt="A Choose One decision: the AI picks Dragon's Reign and explains why, with the four options shown as cards and the pick highlighted in gold"> |
 
 ## Screenshots
 
 | | |
 | --- | --- |
-| ![Home between games: rewards track, quests, your form, last game and a meta deck you can play now](docs/images/home.jpg) | ![History: records, insights, the 30-day chart, activity calendar, records by deck, opponent deck and class, and the game list](docs/images/history.jpg) |
+| ![Home between games: rewards track, quests, your form with recent results, a lesson from your playbook and what's ready to play](docs/images/home.jpg) | ![History: records, insights, your playbook, the 30-day chart, activity calendar, advice you went against, concessions and records by deck, opponent deck and class](docs/images/history.jpg) |
 | **Home** between games | **History** |
 | ![Match detail: result, length, mulligan, health chart, a turn-by-turn timeline of both players and the advice for each turn with how much of it you followed](docs/images/match.jpg) | ![Gold and rewards: wallet, rewards track, quests with tips, and the AI plan](docs/images/gold.jpg) |
 | **Match detail**: health chart, timeline and advice followed | **Gold & rewards** |
-| ![Meta decks: archetypes with win rate vs the field, play rate, how much you own and the dust to build, with Herald Shaman's detail open](docs/images/meta.jpg) | ![Deck builder: card search with copies owned, and a deck with its curve and missing cards](docs/images/builder.jpg) |
+| ![Meta decks: deck tiles with cover art, win rate vs the field, play rate, how much you own, the dust to build and key cards, and Ask AI which deck to build](docs/images/meta.jpg) | ![Deck builder: card search with copies owned, and Herald Shaman with its curve and list](docs/images/builder.jpg) |
 | **Meta decks** priced in your collection | **Deck builder** |
-| ![Collection: cards, copies and dust, a card browser and set completion with the dust to finish each set](docs/images/collection.jpg) | |
-| **Collection** | |
+| ![Collection: what to craft next (the closest strong meta decks and the best-value crafts), which packs to buy, and set completion](docs/images/collection.jpg) | ![Decks: your decks with cover art and records, deck ideas, and Herald Shaman open with its decklist by card type, curve, game plan and record by opponent deck](docs/images/decks.jpg) |
+| **Collection**: what to craft and which packs to buy | **Decks** |
 
 BattleTags are hidden and gold, dust, records and win rates are blurred in these screenshots (the panel's
 `?anon` mode).
