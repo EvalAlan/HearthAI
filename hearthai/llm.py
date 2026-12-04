@@ -44,9 +44,51 @@ def _workdir() -> Path:
     return d
 
 
-def _run(cmd: list[str], stdin: str, timeout: float, cancel: threading.Event | None, cwd: Path) -> tuple[str, str, int]:
+# Codex reads $CODEX_HOME/AGENTS.md (your global instructions for coding sessions) into every call, and no flag turns
+# that off. HearthAI runs Codex with its own home that holds only your login, kept in step with ~/.codex/auth.json
+# (newest copy wins both ways, so a token refresh on either side reaches the other).
+_AUTH_LOCK = threading.Lock()
+
+
+def _user_codex_home() -> Path:
+    return Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+
+
+def _sync_auth(src: Path, dst: Path) -> None:
+    try:
+        if not src.is_file():
+            return
+        if dst.is_file() and (dst.stat().st_mtime >= src.stat().st_mtime or dst.read_bytes() == src.read_bytes()):
+            return
+        tmp = dst.with_name(dst.name + ".tmp")
+        tmp.write_bytes(src.read_bytes())
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, dst)
+        os.utime(dst, (src.stat().st_atime, src.stat().st_mtime))
+    except OSError:
+        pass
+
+
+def codex_home() -> Path:
+    """HearthAI's own CODEX_HOME with the user's current login in it."""
+    home = STATE / "codex-home"
+    home.mkdir(parents=True, exist_ok=True)
+    os.chmod(home, 0o700)
+    with _AUTH_LOCK:
+        _sync_auth(_user_codex_home() / "auth.json", home / "auth.json")
+    return home
+
+
+def codex_done(home: Path) -> None:
+    """After a call: if Codex refreshed the login in HearthAI's home, copy it back."""
+    with _AUTH_LOCK:
+        _sync_auth(home / "auth.json", _user_codex_home() / "auth.json")
+
+
+def _run(cmd: list[str], stdin: str, timeout: float, cancel: threading.Event | None, cwd: Path,
+         env: dict | None = None) -> tuple[str, str, int]:
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                         cwd=cwd, start_new_session=True)
+                         cwd=cwd, start_new_session=True, env=env)
     out: dict[str, str] = {}
 
     def comm():
@@ -110,7 +152,11 @@ class Codex:
                 if image:
                     cmd += ["--image", image]
                 cmd.append("-")
-                stdout, stderr, rc = _run(cmd, user, timeout, cancel, Path(td))
+                home = codex_home()
+                try:
+                    stdout, stderr, rc = _run(cmd, user, timeout, cancel, Path(td), {**os.environ, "CODEX_HOME": str(home)})
+                finally:
+                    codex_done(home)
                 text, err = "", None
                 for line in stdout.splitlines():
                     if not line.startswith("{"):
