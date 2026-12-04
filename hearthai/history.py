@@ -103,8 +103,12 @@ def view(games: list[dict], playbook: list[dict]) -> dict:
                     for i in range(29, -1, -1)]
     start = date.today() - timedelta(days=date.today().weekday() + 7 * 25)
     out["calendar"] = [{"day": (start + timedelta(days=i)).strftime("%Y-%m-%d"),
-                        "games": sum(per_day.get((start + timedelta(days=i)).strftime("%Y-%m-%d"), {"won": 0, "lost": 0}).values())}
+                        **per_day.get((start + timedelta(days=i)).strftime("%Y-%m-%d"), {"won": 0, "lost": 0})}
                        for i in range((date.today() - start).days + 1)]
+    for c in out["calendar"]:
+        c["games"] = c["won"] + c["lost"]
+    # Days you played (the newest 60), for the wins/losses chart
+    out["days"] = [{"day": d, **per_day[d]} for d in sorted(per_day)[-60:]]
     # Concessions and game length
     conc = [g for g in done if g.get("conceded") == "me"]
     kinds = [(g, concession_kind(g)) for g in conc]

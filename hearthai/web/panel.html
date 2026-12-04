@@ -245,12 +245,18 @@ body.anon :is(#bydeck, #byarch, #byclass, #byother) :is(td.num, .bar), body.anon
 body.anon #s-notes, body.anon #g-hist, body.anon #h-insights { filter: blur(7px); }
 .minicards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } .minicards img { width: 100%; display: block; }
 .u { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.daysvg { display: block; max-height: 170px; } .daysvg .dv { font-size: 15px; fill: var(--text); font-weight: 700; } .daysvg .dd { font-size: 13px; fill: var(--muted); } .daxis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 4px; }
+.cal { overflow-x: auto; padding-bottom: 2px; } .cmonths { display: grid; font-size: 11px; color: var(--muted); margin-bottom: 4px; } .cmonths span { white-space: nowrap; }
+.cgrid { display: flex; gap: 3px; } .cweek { display: grid; grid-template-rows: repeat(7, 13px); gap: 3px; }
+.cday { width: 13px; height: 13px; border-radius: 3px; background: var(--panel2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.03); display: block; } .cday.off { visibility: hidden; }
 .dchart { display: flex; gap: 3px; align-items: flex-end; height: 110px; padding-top: 16px; }
 .dc { flex: 1; height: 100%; display: flex; flex-direction: column-reverse; position: relative; background: rgba(255,255,255,.02); border-radius: 3px; }
 .dc i { display: block; } .dc i.w { background: linear-gradient(180deg, #8fdc8a, #4fbf74); border-radius: 3px 3px 0 0; } .dc i.l { background: linear-gradient(180deg, #ff8a6b, #d94b3d); }
 .dc i.l:only-child, .dc i.w + span { }
 .dc span { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
 .daxis { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); margin-top: 4px; }
+table.rec { table-layout: fixed; width: 100%; } table.rec td.barc { width: 64px; } table.rec td.barc .bar { min-width: 0; }
+table.rec td:nth-child(2) { width: 44px; } table.rec td:nth-child(4) { width: 42px; text-align: right; }
 table.rec td.num { white-space: nowrap; } table.rec td:first-child { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1400px) { #wallet .chip:nth-child(4) { display: none; } body:has(#gameinfo:not(.hidden)) #wallet { display: none; } }
 /* home */
@@ -338,7 +344,7 @@ aside td.num { white-space: nowrap; } #sets td:first-child { max-width: 150px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } @media (max-width: 1200px) { .two { grid-template-columns: 1fr; } }
 .v-real { color: var(--good); } .v-maybe { color: var(--warn); } .v-noise { color: var(--dim); }
 body.anon #p-decks :is(td.num, .dk .r, .tile .v) { filter: blur(7px); }
-body.anon :is(#oppdeck, #pastopp) :is(b.won, b.lost), body.anon .pills, body.anon .dc span, body.anon #pastopp .lesson .dim { filter: blur(7px); }
+body.anon :is(#oppdeck, #pastopp) :is(b.won, b.lost), body.anon .pills, body.anon .dc span, body.anon .daysvg, body.anon #pastopp .lesson .dim { filter: blur(7px); }
 a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; font-size: 13px; } a.lnk:hover { text-decoration: underline; }
 </style>
 </head>
@@ -421,7 +427,7 @@ a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; font-size:
     <section><h2>Record</h2><div id="h-tiles" class="tiles"></div></section>
     <section id="h-ins-sec"><h2>Insights</h2><div id="h-insights" class="small"></div></section>
     <section id="h-pb"><h2>Your playbook</h2><div class="muted small">Loading…</div></section>
-    <section><h2>Last 30 days</h2><div id="h-daily"></div><h2 style="margin-top:14px">Activity</h2><div id="h-cal"></div></section>
+    <section><h2>Wins and losses by day</h2><div id="h-daily"></div><h2 style="margin-top:16px">Activity</h2><div id="h-cal"></div></section>
     <section><h2>Games <a class="lnk" href="/api/export/games.csv" style="float:right;text-transform:none;letter-spacing:0">Export CSV</a></h2>
       <div class="filters"><input type="text" id="h-q" placeholder="Search class, deck, opponent…"><select id="h-res"><option value="">All results</option><option>WON</option><option>LOST</option></select></div>
       <div id="games"></div></section>
@@ -1041,21 +1047,54 @@ let HIST = null;
 function wl(r) { return r && r.games ? `<b>${r.won}–${r.lost}</b>${r.pct !== null ? ` <span class="dim">${r.pct}%</span>` : ""}` : `<span class="dim">–</span>`; }
 function recTable(rows) {
   if (!rows || !rows.length) return `<div class="dim small">No games yet.</div>`;
-  return `<table class="rec">${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="num">${r.won}–${r.lost}</td><td style="width:70px"><div class="bar"><i style="width:${r.pct ?? 0}%;background:${(r.pct ?? 0) >= 50 ? "linear-gradient(90deg,#4fbf74,#8fdc8a)" : "linear-gradient(90deg,#d94b3d,#ff8a6b)"}"></i></div></td><td class="num dim">${r.pct ?? ""}%</td></tr>`).join("")}</table>`;
+  return `<table class="rec">${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="num">${r.won}–${r.lost}</td><td class="barc"><div class="bar"><i style="width:${r.pct ?? 0}%;background:${(r.pct ?? 0) >= 50 ? "linear-gradient(90deg,#4fbf74,#8fdc8a)" : "linear-gradient(90deg,#d94b3d,#ff8a6b)"}"></i></div></td><td class="num dim">${r.pct ?? ""}%</td></tr>`).join("")}</table>`;
 }
+// Wins up, losses down, one bar per day you played (like MTGAI's).
 function dailyChart(days) {
-  if (!days.length) return "";
-  const mx = Math.max(1, ...days.map(d => d.won + d.lost));
+  if (!days || !days.length) return `<div class="dim small">No games yet.</div>`;
+  const W = 1300, H = 150, mid = 70, slot = W / Math.max(days.length, 12), bw = Math.max(6, Math.min(56, slot - 10));
+  const max = Math.max(1, ...days.map(d => Math.max(d.won, d.lost))), k = (mid - 22) / max;
+  const every = Math.ceil(days.length / 12);   // date labels: at most about 12
   const fmt = d => new Date(d + "T12:00").toLocaleDateString([], {month: "short", day: "numeric"});
-  const cols = days.map(d => `<div class="dc" title="${fmt(d.day)}: ${d.won}–${d.lost}"><i class="l" style="height:${100 * d.lost / mx}%"></i><i class="w" style="height:${100 * d.won / mx}%"></i>${d.won + d.lost ? `<span>${d.won}–${d.lost}</span>` : ""}</div>`).join("");
-  return `<div class="dchart">${cols}</div><div class="daxis"><span>${fmt(days[0].day)}</span><span>${fmt(days[Math.floor(days.length / 2)].day)}</span><span>today</span></div>
-    <div class="small dim" style="margin-top:4px"><span class="won">■</span> wins <span class="lost">■</span> losses</div>`;
+  let g = "";
+  days.forEach((d, i) => {
+    const x = i * slot + (slot - bw) / 2;
+    g += `<rect x="${x}" y="${mid - d.won * k}" width="${bw}" height="${d.won * k}" rx="3" fill="var(--good)"><title>${fmt(d.day)}: ${d.won} won</title></rect>`;
+    g += `<rect x="${x}" y="${mid + 1}" width="${bw}" height="${d.lost * k}" rx="3" fill="var(--bad)" opacity=".85"><title>${fmt(d.day)}: ${d.lost} lost</title></rect>`;
+    const cx = x + bw / 2;
+    if (d.won) g += `<text x="${cx}" y="${mid - d.won * k - 5}" text-anchor="middle" class="dv">${d.won}</text>`;
+    if (d.lost) g += `<text x="${cx}" y="${mid + d.lost * k + 14}" text-anchor="middle" class="dv">${d.lost}</text>`;
+    if (i % every === 0 || i === days.length - 1) g += `<text x="${cx}" y="${H - 2}" text-anchor="middle" class="dd">${fmt(d.day)}</text>`;
+  });
+  return `<svg class="daysvg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="wins and losses per day">${g}
+    <line x1="0" x2="${W}" y1="${mid + .5}" y2="${mid + .5}" stroke="var(--line)"/></svg>
+    <div class="small dim" style="margin-top:4px">${days.length} day${days.length === 1 ? "" : "s"} played${days.length >= 60 ? " (the newest 60)" : ""} · <span class="won">■</span> won <span class="lost">■</span> lost</div>`;
 }
+// GitHub-style activity calendar (26 weeks, Monday first): green when you won more than half that day, red when
+// fewer, brighter with more games.
 function calendar(cells) {
-  const weeks = [];
-  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
-  const col = n => n === 0 ? "#2a231b" : n < 3 ? "#6b4a1c" : n < 6 ? "#a8701f" : "#f0b54a";
-  return `<svg viewBox="0 0 ${weeks.length * 13} 91" style="width:100%;height:auto">${weeks.map((w, x) => w.map((c, y) => `<rect x="${x * 13}" y="${y * 13}" width="11" height="11" rx="2" fill="${col(c.games)}"><title>${c.day}: ${c.games} game${c.games === 1 ? "" : "s"}</title></rect>`).join("")).join("")}</svg>`;
+  if (!cells || !cells.length) return "";
+  const max = Math.max(1, ...cells.map(c => c.games));
+  let cols = "", months = "", lastM = -1, tot = [0, 0], active = 0;
+  for (let w = 0; w * 7 < cells.length; w++) {
+    let col = "";
+    const first = new Date(cells[w * 7].day + "T12:00");
+    if (first.getMonth() !== lastM) { months += `<span style="grid-column:${w + 1}">${first.toLocaleString([], {month: "short"})}</span>`; lastM = first.getMonth(); }
+    for (let i = 0; i < 7; i++) {
+      const c = cells[w * 7 + i];
+      if (!c) { col += `<i class="cday off"></i>`; continue; }
+      const n = c.games;
+      if (n) { tot[0] += c.won; tot[1] += c.lost; active++; }
+      const a = n ? 0.3 + 0.7 * Math.min(1, n / Math.max(4, max * 0.6)) : 0;
+      const bg = n ? `rgba(${c.won * 2 > n ? "118,209,142" : c.won * 2 === n ? "240,181,74" : "255,122,107"},${a.toFixed(2)})` : "";
+      const d = new Date(c.day + "T12:00").toLocaleDateString([], {weekday: "short", month: "short", day: "numeric"});
+      col += `<i class="cday" ${bg ? `style="background:${bg}"` : ""} title="${d}: ${n ? `${c.won}–${c.lost}` : "no games"}"></i>`;
+    }
+    cols += `<div class="cweek">${col}</div>`;
+  }
+  const weeks = Math.ceil(cells.length / 7);
+  return `<div class="cal"><div class="cmonths" style="grid-template-columns:repeat(${weeks},16px)">${months}</div><div class="cgrid">${cols}</div></div>
+    <div class="small dim" style="margin-top:6px"><span class="priv">${active} active day${active === 1 ? "" : "s"} · ${tot[0]}–${tot[1]}</span> in the last 26 weeks · green: won more than half that day, gold: even, red: fewer; brighter: more games</div>`;
 }
 function loadHistory() {
   fetch("/api/history").then(r => r.json()).then(d => {
@@ -1066,7 +1105,7 @@ function loadHistory() {
       t(wl(d.second), "going second") + t(wl(d.today), "today") + (st.count ? t(`<span class="${st.kind === "WON" ? "ok" : "bad"}">${st.count} ${st.kind === "WON" ? "W" : "L"}</span>`, "streak") : "") +
       (d.avg_minutes ? t(d.avg_minutes + "<span class='dim' style='font-size:14px'> min</span>", "average game") : "");
     $("#h-insights").innerHTML = (d.insights || []).map(x => `<div style="margin:4px 0">• ${esc(x)}</div>`).join("") || `<span class="dim">Nothing stands out yet.</span>`;
-    $("#h-daily").innerHTML = dailyChart(d.daily || []);
+    $("#h-daily").innerHTML = dailyChart(d.days || []);
     $("#h-cal").innerHTML = calendar(d.calendar || []);
     $("#bydeck").innerHTML = recTable(d.by_deck); $("#byarch").innerHTML = recTable(d.by_archetype); $("#byclass").innerHTML = recTable(d.by_opp_class);
     $("#byother").innerHTML = recTable(d.by_length) + `<div style="height:8px"></div>` + recTable(d.by_mulligan) + `<div style="height:8px"></div>` + recTable(d.by_mode);
