@@ -62,13 +62,23 @@ The player is experienced. Keep WHY to one sentence; skip obvious points.
 """
 
 REVIEW_SYSTEM = """You are an expert Hearthstone coach reviewing a finished game from its log. Be honest and
-specific. Decide what decided the game: DRAWS (one side drew much better), OPPONENT (they played well or
-their deck was favored) or MISPLAY (a decision of the player changed the result). Answer in these lines:
-RESULT: DRAWS, OPPONENT or MISPLAY, then a short sentence.
+specific: the point is to find what the player can do better, in wins as well as losses.
+Decide what decided the game (or, in a win, what made it close or risky):
+- MISPLAY: a decision of the player changed the result, or in a win made it clearly harder (lost a lot of
+  damage, tempo or cards, missed lethal, walked into an obvious clear). If MISTAKES names a real mistake of that
+  size, RESULT is MISPLAY even when the game was won or the opponent also played well.
+- DRAWS: one side's draws decided it and the player's decisions were sound.
+- OPPONENT: the opponent decided it: in a loss, they played well or their deck was favored; in a win, their
+  mistakes or a lopsided matchup handed it over. Only when the player's decisions were sound.
+Judge from what the log shows (plays, attacks, targets, health, the advice given and whether it was followed).
+Don't excuse a visible mistake because the log lacks the full hand; name it, and say what you'd have checked.
+Answer in these lines:
+RESULT: MISPLAY, DRAWS or OPPONENT, then a short sentence.
 KEY: the turn and decision that mattered most.
 MISTAKES: up to three concrete mistakes (turn, what was done, what was better), or "none".
 GOOD: one thing the player did well.
-LESSON: one rule to remember for next time, phrased so it applies to other games.
+LESSON: one rule to remember for next time, phrased so it applies to other games. When MISTAKES isn't "none",
+  the lesson comes from the biggest mistake.
 """
 
 FORMAT_HINT = re.compile(r"^(DO|WHY|WATCH|NEXT|LEARN|RESULT|KEY|MISTAKES|GOOD|LESSON|QUESTS|GOLD|SWAPS|CRAFT):\s*(.*)$", re.I)

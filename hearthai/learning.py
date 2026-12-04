@@ -20,8 +20,9 @@ SYSTEM = """You are an expert Hearthstone coach keeping a short personal playboo
 You get the current playbook, the lessons from their recent game reviews, and numbers on how they play.
 Rewrite the playbook: keep what still holds, merge duplicates, drop what one game doesn't support, add what the
 new lessons show more than once. Each lesson starts with what decided the game: DRAWS and OPPONENT are not the
-player's mistakes, so don't turn them into play rules (they can inform mulligan or matchup notes); build PLAY
-rules from MISPLAY lessons. Be concrete and about THIS player (their habits, their decks, the decks that beat
+player's mistakes, so don't turn them into play rules (they can inform mulligan or matchup notes). Build PLAY
+rules from MISPLAY lessons and from the "mistakes" any lesson lists (wins included): those are the player's
+own habits. Be concrete and about THIS player (their habits, their decks, the decks that beat
 them), not generic Hearthstone advice. Name cards and decks exactly.
 Answer with exactly these sections, each with at most 5 short bullet lines starting with "- ":
 PLAY:
@@ -81,7 +82,7 @@ class Learning:
             return ""
         if not text:
             # Before the first playbook: the newest misplay lessons as they are.
-            ls = [x for x in self.lessons() if x.get("verdict") == "MISPLAY"][-6:][::-1]
+            ls = [x for x in self.lessons() if x.get("verdict") == "MISPLAY" or has_mistake(x)][-6:][::-1]
             return ("PLAYBOOK (lessons from this player's own reviewed games):\n" + "\n".join(f"- {x['lesson']}" for x in ls)) if ls and kind == "game" else ""
         text = relevant(text, kind, prompt)
         if not text:
@@ -162,8 +163,15 @@ class Learning:
                 "version": pb.get("version") or 0, "lessons": len(ls), "pending": self.pending(), "every": EVERY,
                 "recent": [{k: x.get(k) for k in ("verdict", "won", "cls", "vs", "deck", "lesson", "ts", "game")} for x in ls[-8:]][::-1],
                 "verdicts": {k: sum(1 for x in ls if x.get("verdict") == k) for k in ("MISPLAY", "DRAWS", "OPPONENT")},
+                "with_mistakes": sum(1 for x in ls if has_mistake(x)),
                 "status": (self.app.reports.get("playbook") or {}).get("status"),
                 "error": (self.app.reports.get("playbook") or {}).get("error")}
+
+
+def has_mistake(lesson: dict) -> bool:
+    """The review named a concrete mistake (not "none", "none confirmed", "none clearly supported"...)."""
+    m = (lesson.get("mistakes") or "").strip().lower()
+    return bool(m) and not m.startswith(("none", "no ", "n/a", "-"))
 
 
 def sections(text: str) -> dict[str, list[str]]:

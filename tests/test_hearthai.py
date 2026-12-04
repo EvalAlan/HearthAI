@@ -694,6 +694,16 @@ DECKS:
         self.assertEqual(bad["status"], "error")
         self.assertEqual(app.learning.view()["version"], 1)
 
+    def test_listed_mistakes_count_even_in_wins(self):
+        from hearthai import learning
+        self.assertTrue(learning.has_mistake({"mistakes": "Turn 5 - Bolt went into a minion with lethal on board."}))
+        for none in ("none", "None confirmed.", "none clearly supported by the log.", ""):
+            self.assertFalse(learning.has_mistake({"mistakes": none}))
+        app = make_app()
+        app.store.put("lessons", [{"ts": 1, "game": "g", "verdict": "OPPONENT", "won": True, "lesson": "Count burn before trading.",
+                                   "mistakes": "T5: Bolt on a minion with them at 1."}])
+        self.assertIn("Count burn", app.learning.prompt_text("game", ""))
+
     def test_old_lesson_list_is_migrated(self):
         app = make_app()
         app.store.put("playbook", [{"game": "g", "lesson": "Old lesson", "verdict": "MISPLAY", "at": 5}])
